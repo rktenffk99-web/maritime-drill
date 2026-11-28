@@ -6,6 +6,7 @@ from pathlib import Path
 import json, os, threading
 from playwright.sync_api import sync_playwright
 from browser_navigation_helpers import wait_plan
+import sys as _sys, pathlib as _pl; _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent)); from app_release import app_release as _app_release; APP_RELEASE=_app_release()
 
 ROOT=Path(__file__).resolve().parent.parent
 OUT=ROOT/'browser-test-results';OUT.mkdir(exist_ok=True)
@@ -24,7 +25,7 @@ try:
         page.on('dialog',lambda d:d.accept())
         page.goto(origin,wait_until='load');page.get_by_role('button',name='동의합니다',exact=True).click()
         page.wait_for_function("hasAgreedTerms() && !document.getElementById('md-modal-wrap')")
-        assert page.evaluate('APP_VERSION')=='5.36'
+        assert page.evaluate('APP_VERSION') == APP_RELEASE
         assert page.locator('#md-settings-button').count()==1
         assert not page.get_by_role('button',name='전체 백업 저장',exact=True).count()
         assert not page.get_by_role('button',name='제작자의 말',exact=True).count()

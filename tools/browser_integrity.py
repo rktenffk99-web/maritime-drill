@@ -124,11 +124,11 @@ try:
         assert page.evaluate("currentMode")=='past'
         assert '[밑줄: Fairway speed]' in page.locator('#app').inner_text()
         report['cases'].append('restored 2024 grade-3 underline question shows its booklet underline target')
-        # 원문 문제집이 아직 없는 2026년 3급 3회 영어 8번은 계속 막힌다.
-        page.evaluate("""()=>{const bad=getPastExam('navi3',2026,3).questions.find(q=>q['과목']==='영어'&&q['번호']===8);pastQueue=[{...bad,_year:2026,_short:'navi3',_session:3}];pastAnswers=[null];pastIdx=0;pastMode='mock';currentMode='past';renderPastCard()}""")
-        assert page.evaluate("currentMode")=='past-unavailable'
-        assert '학습 진도에는 반영하지 않습니다' in page.locator('#app').inner_text()
-        report['cases'].append('actual 2026 grade-3 missing-underline question is blocked without grading')
+        # v5.60: 2026년 3급 3회 영어 8번은 2020·2022 문제집의 같은 문항 밑줄로 복원한다.
+        page.evaluate("""()=>{const q=getPastExam('navi3',2026,3).questions.find(q=>q['과목']==='영어'&&q['번호']===8);pastQueue=[{...q,_year:2026,_short:'navi3',_session:3}];pastAnswers=[null];pastIdx=0;pastMode='mock';currentMode='past';renderPastCard()}""")
+        assert page.evaluate("currentMode")=='past'
+        assert '[밑줄: stopped temporarily]' in page.locator('#app').inner_text()
+        report['cases'].append('2026 grade-3 underline question restored from the identical booklet question')
         assert not report['page_errors'],report['page_errors']
         report['status']='PASS';browser.close()
 except Exception as error:

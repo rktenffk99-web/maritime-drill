@@ -33,3 +33,17 @@ const q=JSON.parse(JSON.stringify(s.MD_PAST['2020-navi2-2'].questions.find(r=>r[
 api.patchObject(q);const once=q['문제'];api.patchObject(q);assert.equal(q['문제'],once);
 assert.equal(q['정답'],3);
 console.log('underline v551: PASS ('+restored+' questions)');
+// v5.60: the three 2026 underline questions (no booklet yet) are restored; an
+// underline question with no known target is still refused.
+{
+  const s26={};s26.window=s26;vm.createContext(s26);
+  for(const m of html.matchAll(/id="md-bundle-past-(2026-navi3-[23])_js">([^<]+)</g))vm.runInContext(zlib.gunzipSync(Buffer.from(m[2],'base64')).toString(),s26);
+  const want={'2026-navi3-2|4':'panama lead','2026-navi3-3|8':'stopped temporarily','2026-navi3-3|16':'sounded'};
+  for(const [k,term] of Object.entries(want)){
+    const [id,n]=k.split('|');const q=JSON.parse(JSON.stringify(s26.MD_PAST[id].questions.find(r=>r['과목']==='영어'&&r['번호']===Number(n))));
+    api.patchObject(q);assert.ok(q['문제'].endsWith(`[밑줄: ${term}]`),k+' '+q['문제']);assert.equal(li.__mdLearningIntegrity.contentIssue(q),'',k);
+  }
+  const unknown={'과목':'영어','번호':8,'문제':"Select a word which has similar meaning to the underlined part. 'The pilot boarded the vessel early.'",'선택지':['㉮ a','㉯ b','㉰ c','㉱ d'],'정답':1};
+  api.patchObject(unknown);assert.notEqual(li.__mdLearningIntegrity.contentIssue(unknown),'');
+  console.log('underline v560: 2026 restored 3, unknown target still blocked');
+}

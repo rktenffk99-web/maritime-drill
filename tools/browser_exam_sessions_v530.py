@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 import json, os, threading
 from playwright.sync_api import sync_playwright
 from browser_navigation_helpers import wait_plan
+import sys as _sys, pathlib as _pl; _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent)); from app_release import app_release as _app_release; APP_RELEASE=_app_release()
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'browser-test-results';OUT.mkdir(exist_ok=True)
 class Quiet(SimpleHTTPRequestHandler):
@@ -34,7 +35,7 @@ try:
     page.locator('#pp-date-navi2').fill((date.today()+timedelta(days=30)).isoformat())
     for field in page.locator('input[data-pp-subject="navi2"]').all():field.check()
     page.locator('[onclick="saveNavigatorPassPlanSettings()"]').click();wait_plan(page,tab='mock')
-    assert page.evaluate('APP_VERSION')=='5.36'
+    assert page.evaluate('APP_VERSION') == APP_RELEASE
     expected=[]
     for name in ['startNavigatorUnifiedMock','startNavigatorEvaluationMock']:
         page.evaluate('name=>window[name]("navi2")',name)

@@ -8,7 +8,7 @@ the result is committed as tools/spacing_fixes_v557.json and applied by
 tools/patch_spacing_v557.py (CI does not need the booklets).
    python tools/build_spacing_fixes_v557.py [booklet_dir]
 """
-import base64, gzip, json, re, sys, glob
+import base64, gzip, json, os, re, sys, glob
 from pathlib import Path
 import pymupdf
 
@@ -39,19 +39,49 @@ def count(s):
     return _counts[s]
 
 
+def count_words(s):
+    """Occurrences of s as whole words (no Hangul right before or after)."""
+    key = ('w', s)
+    if key not in _counts:
+        _counts[key] = len(re.findall(r'(?<![가-힣])' + re.escape(s) + r'(?![가-힣])', all_text()))
+    return _counts[key]
+
+
 def wrap_is_space(left, right):
     """A bare line break inside the booklet: was it a word space?
 
-    The PDFs wrap mostly at spaces but sometimes inside a word (\"…이\\n다.\").
-    Decide from how the same join is written inside lines elsewhere in the
-    booklets: \"L R\" more often than \"LR\" means a space. Back off to the last/first
-    two characters, then one, when the full words never occur inline."""
-    for n in (99, 2, 1):
-        l, r = left[-n:], right[:n]
+    The PDFs wrap mostly at spaces but sometimes inside a word ("…이\n다.",
+    "여\n행"). Decide from how the same words are written inside lines elsewhere
+    in the booklets, counted as whole words so that "하여 행정" is not taken as
+    evidence for "여 행". Back off to the last/first two characters only when both
+    words have at least two (v5.60)."""
+    spaced, joined = count_words(left + ' ' + right), count_words(left + right)
+    if spaced or joined:
+        return spaced > joined * 2
+    if len(left) >= 2 and len(right) >= 2:
+        l, r = left[-2:], right[:2]
         spaced, joined = count(l + ' ' + r), count(l + r)
-        if spaced or joined:
+        if spaced >= 2 or joined >= 2:
             return spaced > joined * 2
-    return False
+    # No evidence: the exam layout also breaks lines inside words ("흘수상\n태",
+    # "경우에\n서도"). Insert a space only after a particle or verb ending, before a
+    # piece that does not itself start like a particle, or before 때·수·것 etc.
+    if len(left) >= 2 and right in DEPENDENT:
+        FALLBACK.append((left, right, True))
+        return True
+    ok = (len(left) >= 2 and len(right) >= 2 and left[-1] in LEFT_ENDINGS
+          and right[0] not in RIGHT_PARTICLES
+          # "천연가|스의", "주의의|무와", "동의|하여": the last letter plus the next
+          # piece is a word written joined elsewhere, so the "ending" was not one.
+          and not (count(left[-1] + right[:2]) > 0 and count(left[-1] + ' ' + right[:2]) == 0))
+    FALLBACK.append((left, right, ok))
+    return ok
+
+
+FALLBACK = []
+LEFT_ENDINGS = set('을를은는이가의에로와과며고면도만할한된될던게')
+RIGHT_PARTICLES = set('서도는의로가을를은에와과만으')
+DEPENDENT = {'때', '수', '것', '및', '등', '중', '후', '전', '데', '바', '뿐', '외', '내', '간'}
 
 
 def joined_elsewhere(left, right):
@@ -84,13 +114,56 @@ def booklet(year, grade, fishing):
 
 def respace(s, src, at, before):
     """Return s with spaces inserted where the booklet (src[at:]) has them."""
-    out, i, k = [], 0, at
+    n = len(re.sub(r'\s+', '', s))
+    return respace_flags(s, before[at:at + n])
+
+
+SKIP = object()
+
+
+def aligned_flags(flat, src, before):
+    """v5.60: booklet flags for a text that was edited after the booklet (a marker
+    removed, a typo fixed) or whose page has scrambled letters. Locate it by a few
+    anchor windows, align character by character, and keep a flag only inside a
+    stretch of at least 6 characters that matches on both sides; everywhere else
+    nothing is inserted."""
+    import difflib
+    n = len(flat)
+    starts = []
+    for o in sorted({0, n // 3, (2 * n) // 3, max(0, n - 12)}):
+        w = flat[o:o + 12]
+        if len(w) < 8:
+            continue
+        p = src.find(w)
+        if p >= 0 and src.find(w, p + 1) < 0:
+            starts.append(p - o)
+    if not starts:
+        return None
+    rs = max(0, min(starts) - 40)
+    region = src[rs:max(starts) + n + 40]
+    flags = [SKIP] * n
+    sm = difflib.SequenceMatcher(None, flat, region, autojunk=False)
+    matched = 0
+    for a, b, size in sm.get_matching_blocks():
+        if size < 6:
+            continue
+        matched += size
+        for d in range(1, size):  # d=0: the gap before a block start is not aligned
+            flags[a + d] = before[rs + b + d]
+    return flags if matched >= n * 0.6 else None
+
+
+def respace_flags(s, flags):
+    out, i, k = [], 0, 0
     ws = ''
     changed = False
     for pos, ch in enumerate(s):
         if ch.isspace():
             ws += ch; continue
-        flag = before[k]
+        flag = flags[k]
+        if flag is SKIP:
+            out.append(ws + ch); ws = ''; i += 1; k += 1
+            continue
         prev = out[-1][-1] if out else ''
         # Never split a Latin/number run (e.g. "Offshore"): only Korean-side gaps.
         latin = bool(re.match(r'[A-Za-z0-9]', prev) and re.match(r'[A-Za-z0-9]', ch))
@@ -182,8 +255,118 @@ def dictionary_pass(html, fixes, stats):
                 index[k] = e; fixes.append(e)
 
 
+def gaps(old, new):
+    """Indexes (in non-space characters of old) before which new has a space old lacks."""
+    out, i, k = set(), 0, 0
+    flat_old = [c for c in old if not c.isspace()]
+    prev_space = {}
+    j = 0
+    for idx, ch in enumerate(old):
+        if ch.isspace():
+            continue
+        prev_space[j] = idx > 0 and old[idx - 1].isspace(); j += 1
+    j = 0; seen_space = False
+    for ch in new:
+        if ch.isspace():
+            seen_space = True; continue
+        if seen_space and j > 0 and not prev_space.get(j):
+            out.add(j)
+        seen_space = False; j += 1
+    return out
+
+
+def with_gaps(old, positions):
+    out, j = [], 0
+    for idx, ch in enumerate(old):
+        if not ch.isspace():
+            if j in positions and out and not out[-1].isspace():
+                out.append(' ')
+            j += 1
+        out.append(ch)
+    return ''.join(out)
+
+
+def merge_previous(fixes, previous, stats):
+    """v5.60: the v5.57 spaces are already live. Keep each earlier space unless it
+    cut a one-letter piece off a word ("선박검사 의", "부 작위", "경우 나"): those
+    are the line-end cuts the stricter rule now rejects. Record the live value as
+    `prev` so the patch can move from it."""
+    index = {(e['exam'], e['subject'], e['number']): e for e in fixes}
+    stats['kept_previous'] = stats['dropped_previous'] = 0
+
+    def runs_ok(text, pos, boundaries):
+        """Both pieces around the gap at pos are 2+ letters (or not Hangul at all)."""
+        flat = [c for c in text if not c.isspace()]
+        hangul = lambda c: '가' <= c <= '힣'
+        left = 0
+        k = pos - 1
+        while k >= 0 and hangul(flat[k]):
+            left += 1
+            if k in boundaries:
+                break
+            k -= 1
+        right = 0
+        k = pos
+        while k < len(flat) and hangul(flat[k]):
+            right += 1
+            k += 1
+            if k in boundaries:
+                break
+        return left != 1 and right != 1
+
+    for p in previous:
+        key = (p['exam'], p['subject'], p['number'])
+        e = index.get(key)
+        if not e:
+            e = {'exam': key[0], 'subject': key[1], 'number': key[2]}
+            index[key] = e; fixes.append(e)
+        slots = [('문제', p.get('문제'))] + [(i, c) for i, c in enumerate(p.get('선택지') or [])]
+        for slot, pair in slots:
+            if not pair:
+                continue
+            orig, live = pair
+            cur = e.get('문제') if slot == '문제' else ((e.get('선택지') or [None] * (slot + 1))[slot] if slot < len(e.get('선택지') or []) else None)
+            target = cur[1] if cur else orig
+            new_pos = gaps(orig, target)
+            # word boundaries in the final text: original spaces + new gaps + kept live gaps
+            orig_spaces = set()
+            j = 0
+            for idx, ch in enumerate(orig):
+                if ch.isspace(): continue
+                if idx > 0 and orig[idx - 1].isspace(): orig_spaces.add(j)
+                j += 1
+            final = set(new_pos)
+            for pos in gaps(orig, live) - new_pos:
+                boundaries = orig_spaces | final | (gaps(orig, live) - {pos})
+                if runs_ok(orig, pos, boundaries):
+                    final.add(pos); stats['kept_previous'] += 1
+                else:
+                    stats['dropped_previous'] += 1
+            value = with_gaps(orig, final)
+            if value == orig and live == orig:
+                continue
+            pair_new = [orig, value]
+            if slot == '문제':
+                e['문제'] = pair_new
+                if value != live: e['문제_prev'] = live
+            else:
+                cs = list(e.get('선택지') or [])
+                cs += [None] * (slot + 1 - len(cs))
+                cs[slot] = pair_new
+                e['선택지'] = cs
+                if value != live:
+                    pv = list(e.get('선택지_prev') or [])
+                    pv += [None] * (slot + 1 - len(pv))
+                    pv[slot] = live
+                    e['선택지_prev'] = pv
+
+
 def main():
-    html = (ROOT / 'index.html').read_text(encoding='utf-8-sig')
+    # Read question text as it was before any spacing fix (the [old, new] pairs are
+    # applied to that text): pass the pre-v5.57 index, e.g.
+    #   git show 6558b9a:index.html > /tmp/pre557.html; MD_SPACING_INDEX=/tmp/pre557.html …
+    import os
+    html = Path(os.environ.get('MD_SPACING_INDEX') or ROOT / 'index.html').read_text(encoding='utf-8-sig')
     fixes, stats = [], {'questions': 0, 'matched': 0, 'stems': 0, 'choices': 0}
     cache = {}
     for m in BUNDLE_RE.finditer(html):
@@ -213,6 +396,13 @@ def main():
                 new, ch = respace(stem, src, at, before)
                 if ch:
                     entry['문제'] = [stem, new]; stats['stems'] += 1
+            else:
+                flags = aligned_flags(flat, src, before)
+                if flags:
+                    stats['aligned'] = stats.get('aligned', 0) + 1
+                    new, ch = respace_flags(stem, flags)
+                    if ch:
+                        entry['문제'] = [stem, new]; stats['stems_aligned'] = stats.get('stems_aligned', 0) + 1
             # choices: search just after the stem, in order
             pos = at + len(flat) if at >= 0 else -1
             cf = []
@@ -229,7 +419,14 @@ def main():
                 if j < 0 and len(cflat) >= 12 and src.count(cflat) == 1:
                     j = src.find(cflat)
                 if j < 0:
-                    cf.append(None); continue
+                    flags = aligned_flags(cflat, src, before) if len(cflat) >= 12 and not MARK.match(c_body) else None
+                    if flags:
+                        nc, chg = respace_flags(c_body, flags)
+                        cf.append([c, nc + tail] if chg else None)
+                        if chg: stats['choices_aligned'] = stats.get('choices_aligned', 0) + 1
+                    else:
+                        cf.append(None)
+                    continue
                 # Choices are searched independently: our order may differ from the booklet.
                 lead = c[:len(c) - len(c.lstrip())]
                 body = MARK.sub('', c_body) if MARK.match(c_body) else c_body
@@ -245,7 +442,11 @@ def main():
                 fixes.append(entry)
     dictionary_pass(html, fixes, stats)
     out = ROOT / 'tools' / 'spacing_fixes_v557.json'
+    if os.environ.get('MD_SPACING_PREV'):
+        merge_previous(fixes, json.loads(Path(os.environ['MD_SPACING_PREV']).read_text(encoding='utf-8')), stats)
     out.write_text(json.dumps(fixes, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     print(json.dumps(stats, ensure_ascii=False), len(fixes))
+    if os.environ.get('MD_SPACING_FALLBACK_LOG'):
+        Path(os.environ['MD_SPACING_FALLBACK_LOG']).write_text(json.dumps(sorted(set(map(tuple, FALLBACK))), ensure_ascii=False), encoding='utf-8')
 
 main()

@@ -1,5 +1,6 @@
 from pathlib import Path
 import re
+import sys as _sys, pathlib as _pl; _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent)); from app_release import app_release as _app_release; APP_RELEASE=_app_release()
 
 html=Path('index.html').read_text(encoding='utf-8-sig')
 analytics=Path('predictive-analytics.js').read_text(encoding='utf-8')
@@ -71,8 +72,8 @@ for forbidden in ['ppLoadProgress','ppWeakTopicBoost','ppPredictiveWeight','last
 assert "q&&(q._predictiveReview||q._evaluationMock)" in analytics
 
 # Version bump makes clients refresh the changed runtime.
-assert "const APP_VERSION = '5.36';" in html
-assert '<title>Maritime Drill v5.36 · Android</title>' in html
+assert f"const APP_VERSION = '{APP_RELEASE}';" in html
+assert f'<title>Maritime Drill v{APP_RELEASE} · Android</title>' in html
 
 print('exam-readiness algorithm checks: PASS')
 
