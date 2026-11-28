@@ -8,6 +8,7 @@ import os
 import threading
 
 from playwright.sync_api import sync_playwright
+import sys as _sys, pathlib as _pl; _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent)); from app_release import app_release as _app_release; APP_RELEASE=_app_release()
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'browser-test-results'
@@ -81,7 +82,7 @@ try:
 
         context, page = launch()
         page.get_by_role('button', name='동의합니다', exact=True).click()
-        assert page.evaluate('APP_VERSION') == '5.36'
+        assert page.evaluate('APP_VERSION') == APP_RELEASE
         paper = page.evaluate('''async()=>{
           await ensurePastDataForSubject('navi3');
           const paper=getPastExamsByBase('navi3','상선').sort((a,b)=>b.meta.year-a.meta.year||b.meta.session-a.meta.session)[0];

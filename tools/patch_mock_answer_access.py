@@ -6,7 +6,12 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '5.36'
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from app_release import app_release  # noqa: E402
+
+# v5.60: follow the newest README release instead of a frozen '5.36', so a deploy
+# changes every script's ?v= cache key and the version shown in 설정.
+VERSION = app_release()
 
 
 def patch_html(text: str) -> str:

@@ -13,6 +13,7 @@ import threading
 
 from playwright.sync_api import sync_playwright
 from browser_navigation_helpers import wait_plan
+import sys as _sys, pathlib as _pl; _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent)); from app_release import app_release as _app_release; APP_RELEASE=_app_release()
 
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
@@ -48,7 +49,7 @@ def open_page(context, first_run=False):
     if first_run:
         page.get_by_role('button', name='동의합니다', exact=True).click()
         page.wait_for_function("hasAgreedTerms() && !document.getElementById('md-modal-wrap')")
-    assert page.evaluate('APP_VERSION') == '5.36'
+    assert page.evaluate('APP_VERSION') == APP_RELEASE
     return page
 
 

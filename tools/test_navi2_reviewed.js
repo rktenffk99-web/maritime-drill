@@ -57,15 +57,11 @@ for(const q of before.window.MD_DATA.navi2.QUESTIONS) {
   }
 }
 // v5.49: 93·94·96은 교과서 기준 일반 답변으로 채움(원문 미확보 표시는 유지).
-const pending = new Set([71,107,108,109,110,111]);
+// v5.60: 71은 선회 경사 이론으로 확정, 107은 York-Antwerp Rules로 답하고 질문 해석을 밝힘,
+// 108~111은 실제 지문이 없어 대표 예문(원문+해석)으로 채우되 '원문 미확보'를 계속 표시.
 for(const q of questions) {
   for(const field of ['q','hint1','hint2','answer']) assert.equal(typeof q[field], 'string');
-  if(pending.has(q.id)) {
-    const visibleAnswer = q.oralAnswer || q.answer;
-    assert.match(visibleAnswer, /미확정|질문 불확실/, 'stale answer still wins UI precedence: '+q.id);
-    assert.equal(q.audit.answerGrade, 'C');
-    assert.match(q.audit.answerStatus, /미확정/);
-  }
+  assert.doesNotMatch(q.oralAnswer || q.answer, /정답 미확정|추가 자료 필요/, 'pending answer left: '+q.id);
   if(q.id >= 91) {
     assert.equal(q.source, '2026 최근 복기');
     assert.match(q.audit.questionStatus, /원문 미확보/);
@@ -73,18 +69,22 @@ for(const q of questions) {
   }
   if(q.id >= 108) {
     assert.match(q.q, /원문 미확보/);
-    assert.doesNotMatch(q.q, /"[A-Za-z]/, 'fabricated English passage returned');
+    assert.doesNotMatch(q.q, /"[A-Za-z]/, 'question text must not pretend to be the exam passage');
+    assert.match(q.answer, /^\[대표 예문 — 실제 출제 지문은 아직 확보하지 못했습니다/);
+    assert.ok((q.answer.match(/\n→ /g) || []).length >= 3, 'three passages with translations: '+q.id);
+    assert.match(q.audit.answerStatus, /대표 예문/);
+    assert.ok(q.audit.sourceUrl.startsWith('https://'));
   }
 }
-const completed = [91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106];
+const q71 = byId.get(71), q107 = byId.get(107);
+assert.match(q71.answer, /속력 감소/); assert.match(q71.answer, /V²\/R/); assert.equal(q71.audit.answerGrade, 'B+');
+assert.match(q107.answer, /Rule I\)/); assert.match(q107.answer, /Rule XII\)/); assert.match(q107.answer, /복기 문구가 불명확/);
+const completed = [71,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106];
 for(const id of completed) {
   assert(concepts.navi2[id].terms.trim());
   assert(concepts.navi2[id].explanation.trim());
 }
-for(const id of pending) {
-  if(id !== 71) assert.equal(concepts.navi2[id], undefined, 'unverified concept fabricated: '+id);
-}
 const once = JSON.stringify(after.window);
 vm.runInContext(reviewSource, after);
 assert.equal(JSON.stringify(after.window), once, 'review must be idempotent');
-console.log('navi2 reviewed content: PASS (96 stable IDs, 15 fishing removed, 6 pending, 16 concepts, provenance, repeat-safe)');
+console.log('navi2 reviewed content: PASS (96 stable IDs, 15 fishing removed, no pending answers, 17 concepts, provenance, repeat-safe)');

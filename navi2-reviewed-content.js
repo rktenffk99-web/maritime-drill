@@ -280,20 +280,20 @@
     }
   },
   "71": {
-    "hint1": "정답 미확정: 선회 말기가 가리키는 운동 단계를 먼저 확인",
-    "hint2": "공식 예시와 앱 개념의 설명이 불일치. 고정 속력감소율을 암기하지 말 것.",
-    "answer": "[정답 미확정·추가 자료 필요]\n공식 기출의 예시 설명과 앱의 속력 감소 설명을 하나의 정답으로 확정할 근거를 확보하지 못했습니다. 선회 단계와 횡경사 모멘트의 도해·전문자료를 확인한 뒤 답변을 확정해야 합니다.",
+    "hint1": "선회 초기 최대 외방경사 → 선회 말기(정상 선회)에서 다소 감소",
+    "hint2": "속력 감소(원심력 ∝ V²/R)와 동적 경사(관성 초과분)의 감쇠",
+    "answer": "선회 말기(정상 선회)에는 선회 초기에 나타난 최대 외방경사보다 경사가 다소 줄어든 상태로 일정하게 유지됩니다. 이유는 두 가지입니다.\n- 속력 감소: 선회 중에는 선체가 편각을 가지고 비스듬히 진행하고 타 저항까지 더해져 속력이 크게 떨어집니다. 외방경사를 만드는 원심력은 V²/R에 비례하므로, 속력이 줄면 횡경사 모멘트도 줄어듭니다.\n- 동적 경사의 감쇠: 전타 직후 내방경사에서 외방경사로 넘어갈 때는 횡요 관성 때문에 정적 평형각보다 더 크게 기울었다가(최대 외방경사), 횡요가 감쇠되면서 원심력에 의한 경사 모멘트와 복원 모멘트가 같아지는 정상 경사각으로 돌아옵니다.\n- 정상 선회 경사각(근사): tanθ ≈ V²·(KG − d/2) ÷ (g·R·GM). 속력이 클수록, 선회반경이 작을수록, GM이 작을수록 커집니다.",
     "audit": {
-      "reviewedOn": "2026-09-28",
+      "reviewedOn": "2026-11-28",
       "questionGrade": "A",
       "questionStatus": "공식 문항 원문 대조",
-      "answerGrade": "C",
-      "answerStatus": "정답 미확정·추가 자료 필요",
-      "conceptGrade": "C",
-      "conceptStatus": "원문·근거 확보 전 보류",
-      "sourceRef": "공식 PDF 운용 예시문제 11; 역학 설명의 독립 검증 근거 추가 필요.",
-      "sourceUrl": "",
-      "lawStatus": "정답 확정 전 보류",
+      "answerGrade": "B+",
+      "answerStatus": "선회 중 횡경사 이론(단계별 경사·정상 선회 경사식)으로 확정",
+      "conceptGrade": "B+",
+      "conceptStatus": "학술 자료 기반 보완",
+      "sourceRef": "공식 PDF 운용 예시문제 11; 주혁범·김득봉(2024) 「자동차운반선 선회 중 최대 횡경사각 추정에 관한 연구」 2.1 선회 중 횡경사 발생 원인·2.2 계산식; IMO IS Code 선회 경사 모멘트식.",
+      "sourceUrl": "https://doi.org/10.7837/kosomes.2024.30.4.324",
+      "lawStatus": "관련 기술자료 대조",
       "currentLawNote": ""
     }
   },
@@ -685,96 +685,96 @@
   },
   "107": {
     "q": "[복기·질문 불확실] 공동해손 관련 “적하 5가지”",
-    "hint1": "적하손해·비용·성립요건 중 실제 질문 대상 확인 필요",
-    "hint2": "복기 원문과 요구한 5항목의 범위 필요",
-    "answer": "[질문 불확실·추가 자료 필요]\n“공동해손 적하 5가지”라는 주제만으로 정답 목록을 확정할 수 없습니다. 실제 질문 문구와 요구 대상을 확보한 뒤 York-Antwerp Rules의 해당 요건·예외에 따라 답변을 작성해야 합니다.",
+    "hint1": "‘공동해손으로 인정되는 적하 손해’로 보고 답함 (York-Antwerp Rules)",
+    "hint2": "투하 · 희생손해 · 소화손해 · 임의좌초 · 피난항 하역 손해",
+    "answer": "[복기 문구가 불명확하여 ‘공동해손으로 인정되는 적하의 손해 5가지’로 보고 답합니다 — York-Antwerp Rules 2016]\n1. 적하의 투하(Jettison of cargo, Rule I) — 관습에 따라 적재된 적하에 한함\n2. 공동의 안전을 위한 희생으로 생긴 적하 손해(Rule II) — 투하를 위해 연 창구로 들어간 물 등\n3. 선내 화재 소화로 생긴 적하 손해(Rule III) — 물·소화제 손해. 연기·열 손해는 제외\n4. 임의좌초로 생긴 적하 손해(Rule V)\n5. 피난항에서 적하를 취급·양하·보관·재선적하다 생긴 손해(Rule XII) — 그 비용이 공동해손으로 인정될 때만\n(참고: 공동의 안전을 위해 연료로 쓴 적하도 Rule IX로 인정됩니다.)",
     "audit": {
-      "reviewedOn": "2026-09-28",
+      "reviewedOn": "2026-11-28",
       "questionGrade": "C",
       "questionStatus": "최근 복기 주제·원문 미확보",
-      "answerGrade": "C",
-      "answerStatus": "정답 미확정·추가 자료 필요",
-      "conceptGrade": "C",
-      "conceptStatus": "원문·근거 확보 전 보류",
-      "sourceRef": "실제 출제 원문 미확보; 관련 공식 자료는 해당 복기의 정답 확정 근거가 아님.",
-      "sourceUrl": "",
-      "lawStatus": "정답 확정 전 보류",
+      "answerGrade": "B",
+      "answerStatus": "복기 문구 해석을 밝히고 York-Antwerp Rules 조문으로 답변",
+      "conceptGrade": "B",
+      "conceptStatus": "일차 자료 기반",
+      "sourceRef": "York-Antwerp Rules 2016 Rule I·II·III·V·IX·XII.",
+      "sourceUrl": "https://www.regjeringen.no/contentassets/dea35ba0c18145edb901009dabdb9334/york-antwerp-rules-2016.pdf",
+      "lawStatus": "관련 규정 대조",
       "currentLawNote": ""
     }
   },
   "108": {
     "q": "[최근 복기·원문 미확보] ISM Code·SMS 영어 해석",
-    "hint1": "실제 출제 영어 지문 미확보",
-    "hint2": "원문 사진·정확한 전사 등 추가 자료 필요",
-    "answer": "[원문 미확보·정답 미확정]\n실제 출제 지문을 확보하지 못하여 번역 답변을 확정하지 않습니다. 영어 원문을 확보한 뒤 전문용어와 문장 전체를 대조해야 합니다.",
+    "hint1": "ISM Code 1.2(목적)·4(지정인)·5(선장의 책임)",
+    "hint2": "끊어 읽기: 주어 → 동사 → 목적어·조건 순으로 해석",
+    "answer": "[대표 예문 — 실제 출제 지문은 아직 확보하지 못했습니다. 같은 주제에서 자주 나오는 원문으로 연습하세요.]\n1) The objectives of the Code are to ensure safety at sea, prevention of human injury or loss of life, and avoidance of damage to the environment, in particular to the marine environment, and to property.\n→ 이 코드의 목적은 해상에서의 안전, 인명 피해·손실의 방지, 그리고 환경, 특히 해양환경과 재산에 대한 손상의 회피를 보장하는 것이다.\n· 핵심어: objective 목적 · prevention 방지 · avoidance 회피\n\n2) To ensure the safe operation of each ship and to provide a link between the Company and those on board, every Company, as appropriate, should designate a person or persons ashore having direct access to the highest level of management.\n→ 각 선박의 안전 운항을 보장하고 회사와 선내 인원 사이의 연결고리를 제공하기 위하여, 모든 회사는 적절하게 최고 경영진에 직접 접근할 수 있는 육상의 지정인(DPA)을 지정하여야 한다.\n· 핵심어: designated person ashore 지정인 · direct access 직접 접근\n\n3) The Company should establish in the SMS that the master has the overriding authority and the responsibility to make decisions with respect to safety and pollution prevention and to request the Company's assistance as may be necessary.\n→ 회사는 안전과 오염 방지에 관하여 선장이 최우선 권한과 결정 책임을 가지며 필요하면 회사의 지원을 요청할 수 있음을 안전관리체제(SMS)에 명시하여야 한다.\n· 핵심어: overriding authority 최우선 권한 · SMS 안전관리체제",
     "audit": {
-      "reviewedOn": "2026-09-28",
+      "reviewedOn": "2026-11-28",
       "questionGrade": "C",
       "questionStatus": "최근 복기 주제·원문 미확보",
-      "answerGrade": "C",
-      "answerStatus": "정답 미확정·추가 자료 필요",
-      "conceptGrade": "C",
-      "conceptStatus": "원문·근거 확보 전 보류",
-      "sourceRef": "실제 출제 원문 미확보; 관련 공식 자료는 해당 복기의 정답 확정 근거가 아님.",
-      "sourceUrl": "",
-      "lawStatus": "정답 확정 전 보류",
+      "answerGrade": "B",
+      "answerStatus": "대표 예문 학습용(실제 출제 지문 미확보)",
+      "conceptGrade": "B",
+      "conceptStatus": "일차 자료 원문 기반 예문",
+      "sourceRef": "IMO ISM Code(Res. A.741(18) 개정) 1.2.1, 4, 5.2.",
+      "sourceUrl": "https://www.imo.org/en/ourwork/humanelement/pages/ISMCode.aspx",
+      "lawStatus": "관련 규정 원문",
       "currentLawNote": ""
     }
   },
   "109": {
     "q": "[최근 복기·원문 미확보] 보험 영어 해석",
-    "hint1": "실제 출제 영어 지문 미확보",
-    "hint2": "원문 사진·정확한 전사 등 추가 자료 필요",
-    "answer": "[원문 미확보·정답 미확정]\n실제 출제 지문을 확보하지 못하여 번역 답변을 확정하지 않습니다. 영어 원문을 확보한 뒤 전문용어와 문장 전체를 대조해야 합니다.",
+    "hint1": "해상보험법(MIA 1906): 근인·감항성 묵시담보",
+    "hint2": "끊어 읽기: 주어 → 동사 → 목적어·조건 순으로 해석",
+    "answer": "[대표 예문 — 실제 출제 지문은 아직 확보하지 못했습니다. 같은 주제에서 자주 나오는 원문으로 연습하세요.]\n1) Unless the policy otherwise provides, the insurer is liable for any loss proximately caused by a peril insured against, but he is not liable for any loss which is not proximately caused by a peril insured against.\n→ 보험증권에 달리 정하지 않는 한, 보험자는 담보위험을 근인으로 하여 생긴 손해에 대하여 책임을 지지만, 담보위험을 근인으로 하지 않은 손해에 대하여는 책임을 지지 않는다.\n· 핵심어: proximately caused 근인으로 생긴 · peril insured against 담보위험\n\n2) In a voyage policy there is an implied warranty that at the commencement of the voyage the ship shall be seaworthy for the purpose of the particular adventure insured.\n→ 항해보험에서는 항해 개시 시에 선박이 보험에 붙여진 해당 항해 사업의 목적에 비추어 감항성이 있어야 한다는 묵시담보가 있다.\n· 핵심어: implied warranty 묵시담보 · seaworthy 감항성 있는 · adventure 해상사업\n\n3) A partial loss is any loss other than a total loss. A total loss may be either an actual total loss or a constructive total loss.\n→ 분손은 전손 이외의 모든 손해이다. 전손은 현실전손 또는 추정전손일 수 있다.\n· 핵심어: partial loss 분손 · actual/constructive total loss 현실/추정전손",
     "audit": {
-      "reviewedOn": "2026-09-28",
+      "reviewedOn": "2026-11-28",
       "questionGrade": "C",
       "questionStatus": "최근 복기 주제·원문 미확보",
-      "answerGrade": "C",
-      "answerStatus": "정답 미확정·추가 자료 필요",
-      "conceptGrade": "C",
-      "conceptStatus": "원문·근거 확보 전 보류",
-      "sourceRef": "실제 출제 원문 미확보; 관련 공식 자료는 해당 복기의 정답 확정 근거가 아님.",
-      "sourceUrl": "",
-      "lawStatus": "정답 확정 전 보류",
+      "answerGrade": "B",
+      "answerStatus": "대표 예문 학습용(실제 출제 지문 미확보)",
+      "conceptGrade": "B",
+      "conceptStatus": "일차 자료 원문 기반 예문",
+      "sourceRef": "UK Marine Insurance Act 1906 s.55(2)(a)·s.56·s.39(1) (원문 요지, Open Government Licence).",
+      "sourceUrl": "https://www.legislation.gov.uk/ukpga/Edw7/6/41",
+      "lawStatus": "관련 규정 원문",
       "currentLawNote": ""
     }
   },
   "110": {
     "q": "[최근 복기·원문 미확보] 선박조종 영어 해석",
-    "hint1": "실제 출제 영어 지문 미확보",
-    "hint2": "원문 사진·정확한 전사 등 추가 자료 필요",
-    "answer": "[원문 미확보·정답 미확정]\n실제 출제 지문을 확보하지 못하여 번역 답변을 확정하지 않습니다. 영어 원문을 확보한 뒤 전문용어와 문장 전체를 대조해야 합니다.",
+    "hint1": "COLREG 제8조(충돌을 피하기 위한 동작)·SMCP 조타 명령",
+    "hint2": "끊어 읽기: 주어 → 동사 → 목적어·조건 순으로 해석",
+    "answer": "[대표 예문 — 실제 출제 지문은 아직 확보하지 못했습니다. 같은 주제에서 자주 나오는 원문으로 연습하세요.]\n1) If there is sufficient sea-room, alteration of course alone may be the most effective action to avoid a close-quarters situation provided that it is made in good time, is substantial and does not result in another close-quarters situation.\n→ 충분한 수역이 있으면, 적절한 시기에 크게 하고 또 다른 근접 상태를 만들지 않는다면, 침로 변경만으로도 근접 상태를 피하는 가장 효과적인 동작이 될 수 있다.\n· 핵심어: sea-room 조선 여유 수역 · close-quarters situation 근접 상태 · substantial 큰(뚜렷한)\n\n2) If necessary to avoid collision or allow more time to assess the situation, a vessel shall slacken her speed or take all way off by stopping or reversing her means of propulsion.\n→ 충돌을 피하거나 상황을 판단할 시간을 더 갖기 위하여 필요하면, 선박은 속력을 줄이거나 추진기관을 정지 또는 후진하여 타력을 완전히 없애야 한다.\n· 핵심어: slacken her speed 감속하다 · take all way off 타력을 없애다\n\n3) Hard-a-port. — Midships. — Steady as she goes.\n→ 좌현 최대 타각. — 타 중앙. — 현 침로 유지.\n· 핵심어: hard-a-port 좌현 전타 · midships 타 중앙 · steady 그 침로 유지",
     "audit": {
-      "reviewedOn": "2026-09-28",
+      "reviewedOn": "2026-11-28",
       "questionGrade": "C",
       "questionStatus": "최근 복기 주제·원문 미확보",
-      "answerGrade": "C",
-      "answerStatus": "정답 미확정·추가 자료 필요",
-      "conceptGrade": "C",
-      "conceptStatus": "원문·근거 확보 전 보류",
-      "sourceRef": "실제 출제 원문 미확보; 관련 공식 자료는 해당 복기의 정답 확정 근거가 아님.",
-      "sourceUrl": "",
-      "lawStatus": "정답 확정 전 보류",
+      "answerGrade": "B",
+      "answerStatus": "대표 예문 학습용(실제 출제 지문 미확보)",
+      "conceptGrade": "B",
+      "conceptStatus": "일차 자료 원문 기반 예문",
+      "sourceRef": "COLREG 1972 Rule 8(c)·8(e); IMO SMCP(Res. A.918(22)) A1/1.3 Standard wheel orders.",
+      "sourceUrl": "https://www.imo.org/en/About/Conventions/Pages/COLREG.aspx",
+      "lawStatus": "관련 규정 원문",
       "currentLawNote": ""
     }
   },
   "111": {
     "q": "[최근 복기·원문 미확보] 기타 장문 해사영어 영어 해석",
-    "hint1": "실제 출제 영어 지문 미확보",
-    "hint2": "원문 사진·정확한 전사 등 추가 자료 필요",
-    "answer": "[원문 미확보·정답 미확정]\n실제 출제 지문을 확보하지 못하여 번역 답변을 확정하지 않습니다. 영어 원문을 확보한 뒤 전문용어와 문장 전체를 대조해야 합니다.",
+    "hint1": "COLREG 제5조(경계)·제6조(안전한 속력)·SOLAS",
+    "hint2": "끊어 읽기: 주어 → 동사 → 목적어·조건 순으로 해석",
+    "answer": "[대표 예문 — 실제 출제 지문은 아직 확보하지 못했습니다. 같은 주제에서 자주 나오는 원문으로 연습하세요.]\n1) Every vessel shall at all times maintain a proper look-out by sight and hearing as well as by all available means appropriate in the prevailing circumstances and conditions so as to make a full appraisal of the situation and of the risk of collision.\n→ 모든 선박은 주위 상황과 충돌 위험을 충분히 판단할 수 있도록 시각·청각은 물론 그때의 사정과 조건에 맞는 모든 수단을 이용하여 항상 적절한 경계를 유지하여야 한다.\n· 핵심어: proper look-out 적절한 경계 · full appraisal 충분한 판단\n\n2) Every vessel shall at all times proceed at a safe speed so that she can take proper and effective action to avoid collision and be stopped within a distance appropriate to the prevailing circumstances and conditions.\n→ 모든 선박은 충돌을 피하기 위한 적절하고 효과적인 동작을 취할 수 있고 그때의 사정과 조건에 맞는 거리 안에서 정지할 수 있도록 항상 안전한 속력으로 항행하여야 한다.\n· 핵심어: safe speed 안전한 속력 · be stopped within a distance 일정 거리 안에서 정지\n\n3) The master shall not be constrained by the Company, the charterer or any other person from taking or executing any decision which, in the master's professional judgement, is necessary for safety of life at sea and protection of the marine environment.\n→ 선장은 해상 인명 안전과 해양환경 보호에 필요하다고 전문적으로 판단한 결정을 내리거나 이행하는 데 회사·용선자 또는 다른 누구로부터도 제약을 받지 아니한다.\n· 핵심어: be constrained 제약을 받다 · professional judgement 전문적 판단",
     "audit": {
-      "reviewedOn": "2026-09-28",
+      "reviewedOn": "2026-11-28",
       "questionGrade": "C",
       "questionStatus": "최근 복기 주제·원문 미확보",
-      "answerGrade": "C",
-      "answerStatus": "정답 미확정·추가 자료 필요",
-      "conceptGrade": "C",
-      "conceptStatus": "원문·근거 확보 전 보류",
-      "sourceRef": "실제 출제 원문 미확보; 관련 공식 자료는 해당 복기의 정답 확정 근거가 아님.",
-      "sourceUrl": "",
-      "lawStatus": "정답 확정 전 보류",
+      "answerGrade": "B",
+      "answerStatus": "대표 예문 학습용(실제 출제 지문 미확보)",
+      "conceptGrade": "B",
+      "conceptStatus": "일차 자료 원문 기반 예문",
+      "sourceRef": "COLREG 1972 Rule 5·Rule 6; SOLAS 74 Ch.V Reg.34-1 (Master's discretion).",
+      "sourceUrl": "https://www.imo.org/en/About/Conventions/Pages/COLREG.aspx",
+      "lawStatus": "관련 규정 원문",
       "currentLawNote": ""
     }
   },
@@ -1093,8 +1093,8 @@
     "explanation": "직사각형 자유표면의 면적2차모멘트 i는 길이×폭³/12에 비례하며 자유표면모멘트에는 액체 밀도를 함께 고려한다. 넓은 자유표면의 폭을 줄이는 종방향 구획이 효과적이다. 액체의 점성이 높다는 이유만으로 자유표면 보정을 생략하지 않는다."
   },
   "71": {
-    "terms": "• 정답 미확정 / 선회 단계·횡력·복원모멘트의 관계 추가 확인",
-    "explanation": "기존 “약 30%”는 근거가 확인되지 않아 삭제한다. 공식 예시라는 이유만으로 역학 설명의 정확성을 확정하지 않는다."
+    "terms": "• 선회 단계: 내방경사 → 최대 외방경사(동적) → 정상 선회 외방경사\n• 원심력 ∝ V²/R · tanθ ≈ V²(KG − d/2)/(g·R·GM)",
+    "explanation": "선회 말기에는 선속이 떨어져 원심력이 작아지고, 초기 외방경사의 관성 초과분이 감쇠되어 경사가 최대값보다 다소 줄어든 정상 경사각으로 유지된다. 감소 비율을 고정된 수치로 외우지 않는다."
   },
   "72": {
     "explanation": "수평면 회두의 pivot point와 수선면 도심인 부면심(LCF)은 다른 개념이다. 부면심은 미소 트림을 설명할 때 사용하며 회두 중심으로 고정하지 않는다."
@@ -1200,7 +1200,7 @@
     data.meta.version = '2.4-oral-merchant-20260928';
     data.meta.description = data.QUESTIONS.length + '문제 · 면접 기출·최근 복기';
     data.meta.auditDate = '2026-09-28';
-    data.meta.auditScope = '75 official + 21 recall reviewed; fishing IDs 31–45 removed; 9 questions pending';
+    data.meta.auditScope = '75 official + 21 recall reviewed; fishing IDs 31–45 removed; recall English topics use representative passages';
     data.meta.auditBasis = '2023 KIMFT PDFs + applicable Korean laws and primary maritime sources; recall originals unavailable';
   }
   if(data.AUDIT_INFO) {

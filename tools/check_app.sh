@@ -69,6 +69,7 @@ python tools/patch_navi23_content_v537.py
 python tools/patch_navi23_explanations_v543.py
 python tools/patch_explain_audit_v549.py
 python tools/patch_spacing_v557.py
+python tools/patch_explain_spacing_v560.py
 python tools/test_spacing_v557.py
 python tools/patch_pass_plan_finished_exam_v538.py
 python tools/patch_pass_plan_review_policy_v539.py
@@ -174,5 +175,6 @@ node tools/test_english_context_v546.js
 node tools/test_english_word_popup_v547.js
 node tools/build_navi_term_glossary.js --check
 node tools/test_navi_term_popup_v555.js
+python tools/test_app_version.py
 python tools/test_pronunciation_dictionary.py
 node tools/test_pronunciation_display.js
