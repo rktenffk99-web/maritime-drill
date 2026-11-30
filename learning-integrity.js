@@ -79,8 +79,18 @@
     const text=String(q&&(q['문제']||q.question)||'');
     if(/\bunderlined\b|밑줄\s*(?:친|부분)/i.test(text)&&!q._underlineText&&!/\[(?:밑줄|대상)\s*:/.test(text))return '밑줄 위치 확인 필요';
     if(figureMissing(text)&&!q._figureText&&!q._figureImage&&!/\[그림\s*:[^\]]+\]/.test(text))return '그림 원문 확인 필요';
+    // v5.61: two identical choices (e.g. 2026 2급 2회 상선전문 12 ㉮=㉯) cannot be graded.
+    const choices=Array.isArray(q&&q['선택지'])?q['선택지'].map(c=>String(c==null?'':c).replace(/^\s*[㉮㉯㉰㉱㉴㉵]\s*/,'').replace(/\s+/g,'')).filter(Boolean):[];
+    if(new Set(choices).size<choices.length)return '보기 원문 확인 필요';
+    const key=text.normalize('NFKC').toLowerCase().replace(/[^a-z0-9가-힣]/g,'');
+    if(DISPUTED.some(([stem,answer])=>key.startsWith(stem)&&Array.isArray(q['선택지'])&&String(q['선택지'][q['정답']]||'').toLowerCase().includes(answer)))return '출제 오류 의심';
     return '';
   }
+  // v5.61: official answer conflicts with the quoted source text. 2020 2급 3회 영어 24:
+  // MIA 1906 s.1 says "indemnify the assured", the official key is "underwriter".
+  const DISPUTED=Object.freeze([
+    ['choosethemostproperwordstofilltheblanksacontractofmarineinsuranceisacontractwherebytheinsurerundertakestoindemnifythe','underwriter']
+  ]);
   // figure-missing-v540: PDF text extraction dropped pictures (chart symbols,
   // circuits, graphs, shapes). Such questions cannot be answered from text alone.
   const FIGURE_PATTERNS=[
