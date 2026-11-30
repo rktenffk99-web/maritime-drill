@@ -56,4 +56,22 @@ assert.equal(issue({'문제':'다음의 정적 복원력 곡선에서 GM은?','�
   assert.equal(m['선택지'][m['정답']],'Make bonding wire and report.');assert.equal(m['정답'],f['정답']);
   assert.match(text('2021|navi2|1|영어|8'),/Fit bonding wire and report[\s\S]*정답은 ㉮이다/);// from v543 source a11.txt
 }
+// 8. v5.61: "How is the cable growing?" = direction; 2023 now matches the identical 2025 question
+{
+  const c={};c.window=c;vm.createContext(c);
+  for(const b of ['past-2023-navi3-2','past-2023-navi3e-2','past-2025-navi3-1'])vm.runInContext(bundle(b),c);
+  const pick=id=>c.MD_PAST[id].questions.find(r=>r['과목']==='영어'&&/How is the cable growing/.test(r['문제']));
+  for(const id of ['2023-navi3-2','2023-navi3e-2','2025-navi3-1']){const q=pick(id);assert.equal(q['선택지'][q['정답']],'앵커 체인의 방향은 어떠한가?',id);}
+  assert.match(text('2023|navi3|2|영어|9'),/정답은 ㉯이다/);
+}
+// 9. v5.61: identical choices and the disputed MIA 1906 key are kept out of practice and mocks
+{
+  const c={};c.window=c;vm.createContext(c);vm.runInContext(bundle('past-2026-navi2-2'),c);vm.runInContext(bundle('past-2020-navi2-3'),c);
+  const dup=c.MD_PAST['2026-navi2-2'].questions.find(r=>r['과목']==='상선전문'&&r['번호']===12);
+  assert.equal(issue({...dup}),'보기 원문 확인 필요');
+  const mia=c.MD_PAST['2020-navi2-3'].questions.find(r=>r['과목']==='영어'&&r['번호']===24);
+  assert.equal(issue({...mia}),'출제 오류 의심');
+  assert.equal(issue({'문제':'단위는?','선택지':['D/d','d/D','πD/d','πd/D'],'정답':0}),'','case matters');
+  assert.equal(issue({'문제':'그림 보기','선택지':['','','',''],'정답':0}),'','empty picture choices are not duplicates');
+}
 console.log('explain audit v549: PASS');

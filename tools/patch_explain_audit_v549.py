@@ -44,6 +44,7 @@ def page(terms, body, bullets, keys):
 
 
 REWRITES = {
+    '2023|navi3|2|영어|9': '━━ 지문 독해 ━━<br><span style="color:#0EA5E9;font-weight:bold">How is the cable growing?</span> <span style="color:#94A3B8;font-size:0.9em">[하우 이즈 더 케이블 그로잉]</span> → 앵커 체인이 어느 방향으로 뻗어 있는가?<br>━━ 보기 해석 ━━<br>• ㉮ <span style="color:#0EA5E9;font-weight:bold">앵커는 파주력이 있는가?</span> → "Is the anchor holding?"의 뜻 — 다름<br>• ㉯ <span style="color:#0EA5E9;font-weight:bold">앵커 체인의 방향은 어떠한가?</span> → grow = 체인이 선체에서 뻗어 나간 방향 — 맞음<br>• ㉰ <span style="color:#0EA5E9;font-weight:bold">앵커는 해저에 완전히 박혔는가?</span> → "Is the anchor brought up?"의 뜻 — 다름<br>• ㉱ <span style="color:#0EA5E9;font-weight:bold">앵커 체인의 장력은 어떻게 되어가고 있는가?</span> → 장력은 strain으로 묻는다("Is there much strain on the cable?") — 다름<br>━━ 왜 정답인가? ━━<br>투묘 작업에서 <span style="background:#FEF3C7;padding:1px 4px;border-radius:3px">cable grows</span>는 닻줄이 호즈파이프에서 <span style="background:#FEF3C7;padding:1px 4px;border-radius:3px">어느 방향으로 뻗어 있는가(leading)</span>를 나타내는 선원 용어다. 대답도 "The cable is growing ahead / astern / two points on the port bow"처럼 방향으로 한다.<br>따라서 정답은 ㉯이다. 2025년 3급 1회 영어 7번에 똑같은 문제가 있고 정답도 ㉯이다. (이 회차의 원본 정답 표기 ㉱를 ㉯로 바로잡았다.)<br>━━ 핵심 암기 ━━<br>• cable grows ahead·astern = 닻줄이 선수·선미 방향으로 뻗어 있다<br>• strain on the cable = 닻줄 장력 · anchor is holding = 닻이 파주하고 있다 · brought up = 닻이 박혀 배가 멈췄다',
     '2020|navi2|2|법규|5': page(
         [('항해구역', '(航海區域)', '선박검사증서에 적어 그 선박이 다닐 수 있게 정한 바다의 범위. 평수·연해·근해·원양구역 네 가지.'),
          ('선박안전법 시행규칙 제16조', '(항해구역의 지정)', '항해구역을 지정할 때 고려할 사항을 정한 조문.'),
@@ -140,6 +141,10 @@ ANSWER_FIX = {
     # v5.53: SMCP B3/1.3.1.6 is "Fit bonding wire and report." The same paper's fishing
     # version (2021-navi2e-1) already has ㉮; the merchant copy was mistyped as ㉯.
     'past-2021-navi2-1': ('Make bonding wire and report.', 1, 0),
+    # v5.61: "How is the cable growing?" asks which way the cable leads (grows ahead /
+    # astern). The identical 2025-navi3-1 영어 7 already has ㉯; 2023 kept ㉱ (장력).
+    'past-2023-navi3-2': ('Which is the correct translation of the following sentence. "How is the cable growing?"', 3, 1),
+    'past-2023-navi3e-2': ('Which is the correct translation of the following sentence. "How is the cable growing?"', 3, 1),
 }
 
 
