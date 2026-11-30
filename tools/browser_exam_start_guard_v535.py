@@ -98,3 +98,7 @@ finally:
     (OUT / 'v535-exam-start-guard.json').write_text(json.dumps(report, ensure_ascii=False, indent=2))
     print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)
     server.shutdown()
+
+# v5.65: answer-speed checks run in the same CI job (no workflow change).
+import runpy as _runpy
+_runpy.run_path(str(Path(__file__).with_name("browser_answer_speed_v565.py")), run_name="__main__")
