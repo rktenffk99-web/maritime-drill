@@ -837,9 +837,11 @@
       const run=async()=>{
       if(waitingVersion!==mdSyncConnectionVersion()||!driveSyncLoadState().enabled&&!interactive)return;
       if(!driveSyncHasToken()){
-        if(!interactive) throw new Error('Google Drive 연결 갱신이 필요합니다.');
-        mdSyncStage('Google 로그인');
-        await driveSyncRequestToken(true);
+        // v5.63: the relay fetches a token without any click, even in the background.
+        const relay=typeof window.__mdDriveRelayConfigured==='function'&&window.__mdDriveRelayConfigured();
+        if(!interactive&&!relay) throw new Error('Google Drive 연결 갱신이 필요합니다.');
+        mdSyncStage(relay?'자동 연결(중계기)':'Google 로그인');
+        await driveSyncRequestToken(!relay);
       }
       if(interactive&&!state.enabled){
         const connected=driveSyncLoadState();connected.enabled=true;
