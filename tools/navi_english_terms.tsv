@@ -1,0 +1,787 @@
+# v5.62: English words and abbreviations that appear inside Korean navigator questions
+# but have no entry in the English study lexicon. word<TAB>short meaning (Korean).
+# Used only by the tap/hover popup in non-English navigator questions.
+ft	피트(feet), 길이 단위 1ft ≈ 0.3048m
+iamsar	IAMSAR 매뉴얼: 국제 항공·해상 수색구조 편람
+sin	사인(sine), 삼각함수
+cos	코사인(cosine), 삼각함수
+tan	탄젠트(tangent), 삼각함수
+sec	시컨트(secant) = 1/cos
+cosec	코시컨트(cosecant) = 1/sin
+cot	코탄젠트(cotangent) = 1/tan
+ppm	백만분율(parts per million). 15ppm = 기름 농도 기준
+gz	복원정(GZ): 경사 시 무게중심 G에서 부력작용선까지의 수평거리
+smc	안전관리증서(Safety Management Certificate): 선박에 발급
+doc	적합증서(Document of Compliance): ISM에서 회사에 발급
+offer	(용선) 제의·오퍼
+inquiry	(용선) 문의·조회
+boom	붐: 데릭의 화물을 매다는 팔(기둥)
+tackle	태클: 도르래와 로프를 조합한 들어 올리는 장치
+sheave	시브: 도르래 바퀴
+base	기준. Charter Base(C/B) = 용선료 환산 기준
+kb	KB: 기선(용골)에서 부심까지의 높이
+km	KM: 기선에서 횡메타센터까지의 높이
+bm	BM: 부심에서 메타센터까지의 높이(메타센터 반지름)
+bg	BG: 부심과 무게중심 사이 거리
+kw	킬로와트(kW), 전력·출력 단위
+ps	마력(PS, 미터 마력) ≈ 0.7355kW
+racon	레이콘: 레이더 전파를 받으면 응답 신호를 보내는 레이더 비컨
+ramark	레이마크: 레이더 전파를 계속 발사하는 표지(방위만 표시)
+scrubber	스크러버: 배기가스를 물로 세정·냉각하는 장치(IGS 등)
+stem	선수재(이물 끝 구조재)
+stern	선미
+heeling	횡경사(배가 옆으로 기욺)
+heel	횡경사 / LNG Heel: 냉각 유지를 위해 남겨 두는 소량의 화물
+tcpa	TCPA: 최근접점(CPA)까지 걸리는 시간
+dcpa	DCPA: 최근접점 거리
+cpa	CPA: 최근접점
+lng	액화천연가스(Liquefied Natural Gas)
+lpg	액화석유가스(Liquefied Petroleum Gas)
+bulwark	불워크: 갑판 가장자리의 방파벽
+pitching	피칭: 선체의 앞뒤 흔들림(종동요)
+rolling	롤링: 선체의 좌우 흔들림(횡동요)
+williamson	윌리엄슨 턴: 익수자 구조용 반대 침로 복귀 조선법
+scharnow	샤르노우 턴: 지나온 항적으로 되돌아가는 조선법
+anderson	앤더슨 턴(싱글 턴): 익수자 쪽으로 한 번에 크게 선회
+inch	인치(inch) = 2.54cm
+sheet	서류·기록지. Tally sheet = 검수표
+tally	검수(화물 수량을 세어 확인)
+magnet	자석. Heeling magnet = 경선차 수정 자석
+compensating	보정·수정하는
+zd	ZD(Zone Description): 표준시와 세계시의 차
+zt	ZT(Zone Time): 지대 표준시(대시)
+tr	TR관(송수신 전환관): 레이더 송신 시 수신기를 보호
+atr	ATR관(반송수신 전환관): 송신 출력이 수신 쪽으로 가지 않게 함
+em	EM(Electromagnetic): 전자식. EM log = 전자식 선속계
+us	미국(United States). US$ = 미국 달러
+metric	미터법의. Metric ton = 1,000kg
+mt	메트릭 톤(Metric ton, 1,000kg)
+hog	호깅: 선체 중앙이 위로 휘는 상태
+hogging	호깅: 선체 중앙이 위로 휘는 상태
+sag	새깅: 선체 중앙이 아래로 처지는 상태
+sagging	새깅: 선체 중앙이 아래로 처지는 상태
+reflector	반사기. Corner reflector = 레이더 반사기
+igs	불활성가스장치(Inert Gas System)
+mcm	매 cm 트림 모멘트(MCTC와 같음)
+mctc	매 cm 트림 모멘트: 트림을 1cm 바꾸는 데 필요한 모멘트
+tcm	매 cm 배수톤: 흘수를 1cm 늘리는 데 필요한 중량
+tpc	매 cm 배수톤(TPC)
+tpi	매 인치 배수톤(TPI)
+tracer	트레이서: 궤적·추적 표시
+slamming	슬래밍: 선수 바닥이 수면을 세게 때리는 현상
+blower	송풍기
+stopping	정지. Stopping distance = 정지 거리
+flinders	플린더스 바: 수직 연철에 의한 자차를 수정하는 막대
+shell	선체 외판
+plating	판(철판) 붙임. Shell plating = 외판
+expansion	전개(펼침). Shell expansion plan = 외판 전개도
+shex	SHEX: 일요일·공휴일 제외(Sundays and Holidays Excepted)
+shinc	SHINC: 일요일·공휴일 포함
+eiu	EIU: 사용해도 사용하지 않는 한 제외(Even If Used)
+wwd	WWD: 하역 가능한 날씨 작업일(Weather Working Day)
+itc	ITC: 협회 기간 약관(Institute Time Clauses)
+hulls	선체(복수). ITC(Hulls) = 선박보험 약관
+shadow	그림자. Shadow pin = 컴퍼스 방위 측정용 핀
+shackle	섀클: 닻줄·로프를 잇는 U자형 연결쇠
+kenter	켄터 섀클: 분해식 닻줄 연결 섀클
+rating	부원(선원 중 사관이 아닌 사람)
+walk	Walk back = 양묘기를 역회전해 닻줄을 천천히 풀어냄
+tandem	탠덤: 앞뒤로 나란히. Anchors in tandem = 한 줄에 닻 두 개
+surge	서지: 선체의 전후 왕복 운동
+sway	스웨이: 선체의 좌우 평행 이동 운동
+yaw	요: 선수가 좌우로 흔들리는 회전 운동
+zigzag	지그재그 시험: 조종성 시험의 하나
+filter	필터
+mhz	메가헤르츠(MHz)
+khz	킬로헤르츠(kHz)
+ghz	기가헤르츠(GHz)
+hz	헤르츠(Hz): 초당 진동수
+brereton	브레리턴 스케일: 원목 재적 계산법의 하나
+curves	곡선(복수). Hydrostatic curves = 배수량 등곡선도
+ace	선박 이름의 일부(예: Korean Ace)
+lcl	LCL: 컨테이너 한 대를 채우지 못하는 소량 화물
+fcl	FCL: 컨테이너 한 대를 채우는 화물
+cfs	CFS: 소량 화물을 모아 싣고 푸는 컨테이너 화물 조작장
+cy	CY: 컨테이너 야드(장치장)
+camber	캠버: 갑판 중앙이 양현보다 높게 둥근 정도
+pattern	패턴·방식. Search pattern = 수색 방식
+guy	가이: 데릭 붐을 옆으로 잡아 주는 로프
+ducting	덕팅: 대기 굴절로 레이더 전파가 멀리까지 퍼지는 현상
+expanding	확대하는. Expanding square search = 확대사각 수색
+tlv	TLV: 허용 노출 한계(Threshold Limit Value)
+twa	TWA: 8시간 시간가중평균 노출 한계
+stel	STEL: 15분 단시간 노출 한계
+seal	밀봉. Water seal = 수봉(역류 방지)
+swivel	스위벨: 닻줄 꼬임을 막는 회전 고리
+senhouse	센하우스 슬립: 신속히 풀 수 있는 걸쇠
+beaching	좌안(임의로 해안에 얹힘)
+panting	팬팅: 선수·선미부가 파도에 반복적으로 눌려 떨리는 현상
+hawse	호즈. Hawse pipe = 닻줄이 지나는 관
+suction	흡인(빨아당기는 작용)
+napier	네이피어 도표: 자차 곡선 작도법
+potentiometer	포텐셔미터: 가변 저항기(각도·위치 검출)
+sheer	현호: 선수·선미가 높아지는 갑판 곡선
+strake	(외판의) 줄 판. Sheer strake = 현측 후판
+stockless	스톡리스(닻 막대가 없는). Stockless anchor = 스톡리스 앵커
+varnish	니스(바니시)
+enamel	에나멜
+flue	연도. Flue gas = 보일러 배기가스
+brace	버팀대(지주법에서 경사 버팀목)
+clutter	클러터: 해면·비 반사 등 레이더 화면의 잡음
+post	기둥. Derrick post = 데릭 기둥
+clearing	Clearing line = 위험 구역을 피하기 위한 피험선
+link	링크: 사슬의 고리
+burlap	마대천(삼베)
+wooden	나무로 된
+antwerp	앤트워프. York-Antwerp Rules = 공동해손 정산 규칙
+yar	YAR: 요크-앤트워프 규칙(공동해손)
+aweigh	(닻이) 해저에서 막 떨어진
+fall	폴: 카고 훅을 움직이는 와이어(로프)
+married	결합한. Married fall = 두 데릭의 와이어를 한 훅에 묶은 방식
+union	결합. Union purchase = 두 데릭을 묶어 쓰는 하역법
+breather	브리더(통기). Breather valve = 압력·진공 방출 밸브
+vent	통기(구멍·관)
+riser	수직관. Vent riser = 통기 상승관
+element	요소·소자. Sensitive element = 감부(감지 부분)
+sensitive	민감한, 감지하는
+trip	항해. Trip-time charter = 항해 단위 기간 용선
+splicing	스플라이싱: 로프를 꼬아 잇는 작업
+splice	스플라이스: 로프 꼬아 잇기. Eye splice = 고리 만들기
+kink	킹크: 로프가 꼬여 꺾인 부분
+checklist	점검표
+horn	혼(경적)
+diaphone	다이어폰: 압축공기식 무중 신호기
+diaphragm	다이어프램(진동판)
+hole	구멍
+api	API: 미국석유협회. API 비중 = 석유 비중 단위
+american	미국의
+petroleum	석유
+institute	협회·연구소
+skeg	스케그: 선미 아래 타를 받치는 돌출부
+stranding	좌초. Voluntary stranding = 임의좌초
+voluntary	임의의, 자발적인
+shipped	선적된. Short shipped = 덜 실림
+lmt	LMT: 지방평시(Local Mean Time)
+gmt	GMT: 그리니치 평시
+swop	(물표) 뒤바뀜. Target swop = ARPA 표적 바뀜
+elbow	엘보: 두 닻줄이 한 번 꼬인 상태(쌍묘박)
+ftc	FTC: 비·눈 반사를 줄이는 레이더 조정(Fast Time Constant)
+stc	STC: 근거리 해면 반사를 줄이는 레이더 조정(Sensitivity Time Control)
+pseudo	유사(의사). Pseudo range = 의사거리
+cool	냉각. Cool down = 화물탱크 예냉
+tidal	조석의. Tidal wave = 조석파
+dem	체선료(Demurrage)
+des	조출료(Despatch)
+despatch	조출(료): 정박 기간보다 빨리 하역하면 받는 돈
+demurrage	체선(료): 정박 기간을 넘기면 내는 돈
+slewing	(붐을) 좌우로 돌림
+flame	불꽃
+arrester	방지기. Flame arrester = 화염 방지기
+shearing	전단. Shearing stress = 전단 응력
+seafarer	선원
+lurching	러칭: 횡요 중 갑자기 크게 기울어지는 현상
+mercury	수은
+ballistic	탄도의. Mercury ballistic = 수은 탄도기(자이로)
+sparring	내장 목재. Side sparring = 선창 측벽 화물 보호재
+surveyor	검정인·검사관
+hammering	수격 현상(관 속 압력 충격)
+ullage	얼리지: 탱크 액면 위 빈 공간 높이
+stage	단계
+sinker	싱커(가라앉히는 추)
+vdr	VDR: 항해자료기록장치
+repatriation	(선원) 송환
+bwm	BWM: 선박평형수관리협약
+backlash	백래시: 기어 맞물림 사이의 유격
+dual	이중의
+door	문. Watertight door = 수밀문
+igf	IGF 코드: 가스·저인화점 연료 사용 선박 국제코드
+cell	셀(ENC의 최소 단위 구역)
+hemp	대마(삼)
+davit	대빗: 구명정을 내리고 올리는 기둥 장치
+soft	연(軟)한. Soft iron sphere = 연철구
+bituminous	역청질의
+bowl	볼(컴퍼스 액체가 든 그릇)
+winch	윈치: 와이어를 감는 기계
+machine	기계(세정기)
+rack	랙·선반. Flat rack = 벽·지붕 없는 컨테이너
+substitute	대체(대체선)
+hook	훅·갈고리. Breast hook = 선수 보강재
+riser	수직관
+vacuum	진공
+siren	사이렌
+scudding	스커딩: 큰 파도를 선미로 받으며 달리는 황천 조선
+kick	킥: 전타 직후 선미가 바깥으로 밀려나는 현상
+locker	보관함. Chain locker = 닻줄 보관실
+lengthening	연장. Lengthening piece = 닻줄 연장 고리
+fan	송풍기
+clock	시계. Slave clock = 자시계(종속 시계)
+dlo	DLo: 변경(경도 차)
+dlat	DLat: 변위(위도 차)
+accident	사고
+job	직무
+jason	New Jason clause = 신 제이슨 약관(공동해손 분담)
+jib	지브(크레인의 팔)
+demister	데미스터: 가스 속 물방울 제거 장치
+evaporation	증발
+abandonment	위부(보험 목적물을 보험자에게 넘김)
+ccrp	CCRP: 공통기준위치(레이더·ECDIS 측정 기준점)
+sling	슬링: 화물을 매다는 줄
+house	House B/L = 운송주선인이 발행하는 선하증권
+fo	연료유(Fuel Oil)
+autopilot	자동조타장치
+ppp	PPP: 해면 기압(일기 기입 기호)
+dd	dd: 풍향(일기 기입 기호)
+ff	ff: 풍속(일기 기입 기호)
+ww	ww: 현재 날씨(일기 기입 기호)
+pp	pp: 기압 변화량(일기 기입 기호)
+enc	ENC: 전자해도(공식 벡터 해도)
+senc	SENC: 시스템 전자해도(ECDIS 내부 변환 형식)
+cc	cc(시시): 세제곱센티미터, 1cc = 1mL
+osc	OSC: 현장조정관(수색구조)
+gaussin	가우신 오차: 장시간 같은 침로 뒤 변침 시 생기는 일시 자차
+slot	슬롯(틈). Slot antenna = 슬롯 안테나
+cofferdam	코퍼댐: 두 구획 사이의 빈 격리 공간
+dispute	분쟁·이의
+collecting	추심하는. Collecting bank = 추심은행
+remitting	송금하는. Remitting bank = 추심 의뢰 은행
+negotiating	매입하는. Negotiating bank = 매입은행
+hitchment	합적(다른 항구 화물을 같은 B/L로 함께 싣는 것)
+wgs	WGS-84: 세계측지계(GPS 기준 좌표계)
+export	수출
+pcs	개(pieces)
+hardover	전타(타를 끝까지 돌림)
+wiping	닦아 내기
+stringer	종통재. Deck stringer = 갑판 측판
+mlb	MLB: 미니 랜드브리지(Mini Land Bridge)
+ridge	기압마루·능선
+governor	조속기
+vlcc	VLCC: 초대형 유조선
+daily	매일의, 하루당
+magnetostrictive	자왜식(자기 변형식)
+electrostrictive	전왜식(전기 변형식)
+wop	WOP: 전타 시작 위치(Wheel Over Point)
+baltime	BALTIME: 정기용선계약서 서식의 하나
+gencon	GENCON: 항해용선계약서 표준 서식
+barecon	BARECON: 나용선계약서 표준 서식
+jet	제트(분사)
+phantom	팬텀(가상의)
+telegraph	텔레그래프: 기관 명령 전달기
+logger	기록 장치
+slave	종속의
+tuning	동조(주파수 맞추기)
+demise	나용선(Demise charter)
+affreightment	운송계약. Contract of affreightment = 수량 운송계약(COA)
+findings	(심사) 지적 사항
+conformity	적합. Non-conformity = 부적합
+kn	노트(knot)
+kts	노트(knots)
+knot	노트: 1시간에 1해리를 가는 속력
+trailer	트레일러
+binnacle	비너클: 자기 컴퍼스를 받치는 기둥형 받침
+sidewise	옆으로의. Sidewise pressure = 횡압력
+holdings	파주(把駐)
+level	수위·높이
+london	London clause = 런던 약관
+jurisdiction	재판관할. Jurisdiction clause = 재판관할 약관
+montana	Montana clause = 몬태나 약관
+iso	ISO: 국제표준화기구
+fl	Fl: 섬광등(Flashing)
+mat	매트. Collision mat = 방수 매트
+oscillator	발진기
+gunn	건 다이오드. Gunn oscillator = 건 발진기
+hague	Hague rules = 헤이그 규칙(선하증권 통일협약)
+ns	NS: 남북(자이로 수은통 방향)
+si	SI 단위계(국제단위계)
+bollards	비트(계선주, 복수)
+integral	일체형의. Integral tank = 선체 일체형 탱크
+uel	UEL: 폭발 상한계
+lfl	LFL: 연소 하한계
+lel	LEL: 폭발 하한계
+rvp	RVP: 리드 증기압
+monitor	감시. Monitor station = 감시국
+documentary	서류의. Documentary bill = 화환어음
+gudgeon	거전: 타의 핀틀을 받는 고리
+rsc	RSC: 구조조정본부(Rescue Sub-Centre)
+transponder	트랜스폰더: 신호를 받으면 응답하는 장치
+optional	선택의. Optional delivery = 양륙항 선택 인도
+directional	지향성의
+sd	SD: 시반경(천체의 겉보기 반지름)
+girder	거더(큰 보)
+remarks	비고·단서 문구
+lot	로트(묶음)
+kalman	칼만 필터: 잡음 속에서 위치·속도를 추정하는 계산법
+preventer	프리벤터: 보조로 잡아 주는 로프·와이어
+pooping	푸핑: 선미로 큰 파도가 덮치는 현상
+stale	기한이 지난. Stale B/L = 제시 기한 경과 선하증권
+torrey	Torrey Canyon호: 1967년 대형 유류오염 사고 유조선
+canyon	Torrey Canyon호의 이름
+torque	토크(회전력)
+controllable	조절 가능한. Controllable pitch propeller = 가변피치 프로펠러
+max	최대
+glint	글린트: 표적 반사점이 흔들리는 현상
+iccp	ICCP: 외부전원식 음극방식(부식 방지)
+tier	티어: 컨테이너 단(높이 방향)
+bay	베이: 컨테이너 열(선수미 방향)
+collimation	시준. Collimation error = 시준 오차
+stabilized	안정화된. Sea-stabilized = 대수 안정 화면
+broaching	브로칭: 추파에 선체가 옆으로 돌아 가로눕는 현상
+circulator	서큘레이터: 전파 방향 분리기
+scope	스코프(화면)
+ppi	PPI: 레이더 평면 위치 표시 화면
+hc	Hc: 계산고도(천측) / HC: 탄화수소
+ho	Ho: 관측고도(천측)
+hs	Hs: 육분의 고도(천측)
+ht	Ht: 표의 고도(H.O. 229)
+az	Az: 방위각
+ic	IC: 육분의 기차 개정(Index Correction)
+pd	PD: 극거(천체와 극 사이 각거리)
+dr	DR: 추측위치(Dead Reckoning)
+deductible	공제액(보험)
+cb	Cb: 방형계수
+cw	Cw: 수선면 계수
+aw	Aw: 수선면적
+computer	컴퓨터
+array	배열
+predicted	예측된
+imgs	IMGS: 국제 선박 의료 지침
+lc	LC50: 반수 치사 농도
+ld	LD50: 반수 치사량
+repose	안식. Angle of repose = 안식각(정지각)
+mcb	MCB: 배선용 차단기
+plug	플러그(마개)
+sensitivity	감도
+tsunami	쓰나미(지진해일)
+pyramidal	피라미드형의. Pyramidal wave = 삼각파
+storage	보관
+tipping	기울어짐. Tipping center = 부면심
+gooseneck	구스넥(거위목처럼 굽은)
+spontaneous	자연의. Spontaneous combustion = 자연발화
+combustion	연소
+prism	프리즘
+card	카드(컴퍼스 눈금판)
+solenoid	솔레노이드(전자석). Solenoid valve = 전자 밸브
+dwt	DWT: 재화중량톤
+bulbous	구상의. Bulbous bow = 구상선수
+malaria	말라리아
+cholera	콜레라
+plague	페스트(흑사병)
+fever	열병. Yellow fever = 황열
+odme	ODME: 기름 배출 감시 제어 장치
+allowance	허용량. Sea allowance = 해상 소모 예비량
+conference	회의·동맹. Conference scale = 재적 계산법의 하나
+construction	구조
+wheat	밀
+moloo	MOLOO: 선주 선택으로 수량 증감 허용(More or Less Owner's Option)
+floor	늑판(선저 횡방향 보강재)
+breaker	쇄파(부서지는 파도)
+nbdp	NBDP: 협대역 직접 인쇄 전신(NAVTEX 등)
+burtoning	버터닝: 두 데릭으로 화물을 옮기는 하역법
+doubled	겹친, 두 배의
+painter	페인터: 구명정을 본선에 잇는 줄
+cradle	크레이들: 구명정 받침대
+gun	포. Fog gun = 무중 신호포
+galileo	갈릴레오: 유럽 위성항법시스템
+glonass	글로나스: 러시아 위성항법시스템
+catenary	현수선(늘어진 줄이 이루는 곡선)
+deductable	공제되는(Deductible weight = 공제 중량)
+cure	No cure, no pay = 성공하지 못하면 보수 없음(구조 계약)
+fss	FSS 코드: 화재안전설비 국제코드
+unloading	하역(양하)
+device	장치
+scupper	스커퍼: 갑판 배수구
+rose	로즈 플레이트: 흡입구 거름판
+rubber	고무
+trough	기압골
+cofc	COFC: 컨테이너를 화차에 직접 싣는 방식
+tofc	TOFC: 트레일러째 화차에 싣는 방식
+lofo	LOFO: 크레인으로 싣고 내리는 방식
+headship	헤드십: 권한에 기초한 지배적 리더십
+followship	팔로우십: 구성원으로서 따르는 자세
+friendship	프렌드십: 친밀감에 기초한 관계
+lcf	LCF: 부면심의 선수미 방향 위치
+lcb	LCB: 부심의 선수미 방향 위치
+mud	펄(진흙) 저질
+circumstance	상황. Special circumstance = 특수한 상황
+sluice	슬루스 밸브: 칸막이식 개폐 밸브
+glove	글로브 밸브(Globe valve의 오기)
+butterfly	버터플라이 밸브: 원판이 회전하는 밸브
+hauling	감아 당김. Hauling part = 감기는 쪽 로프
+reefer	냉동(컨테이너)
+brokerage	중개 수수료
+lubber	Lubber's line = 기선(선수 방향 표시선)
+submarine	수중의. Submarine sound signal = 수중음 신호
+protractor	분도기. Three arm protractor = 삼간분도기
+ruler	자. Parallel ruler = 평행자
+parallax	시차(관측 위치에 따른 차이)
+circularizer	원편파기(레이더)
+forwarder	운송주선인(포워더)
+solicitor	(영국) 사무변호사
+chartering	용선
+broker	중개인
+wandering	방황. Wandering error = 부정오차
+tomming	토밍: 화물을 위에서 눌러 고정하는 역지주법
+sample	견본
+oven	오븐(건조기)
+steamer	기선. Steamer trimming = 선적 후 고르기
+klystron	클라이스트론: 마이크로파 발진·증폭관
+overshoot	오버슈트: 목표보다 더 넘어가는 각도
+eductor	이덕터: 분사식 배출 펌프
+independent	독립된. Independent tank = 독립형 탱크
+independant	독립된(Independent의 오기)
+coding	부호화
+sperry	스페리식(자이로컴퍼스 형식)
+transducer	트랜스듀서: 전기를 음파로(또는 반대로) 바꾸는 소자
+snug	스너그(타 장치 부품)
+lug	러그: 돌출 걸쇠
+horse	마력(Horse power)
+patent	특허. Patent log = 패턴트 선속계(예인식)
+acquisition	포착. Auto-acquisition = 자동 포착
+self	자동. Self-igniting light = 자동 점화등
+connecting	연결하는. Connecting rod = 연결봉
+rod	봉(막대)
+mer	Mer. Pass = 자오선 통과 시각
+nationality	국적. Certificate of nationality = 국적증서
+sworn	선서한. Sworn measurer = 공인 검량인
+measurer	검량인
+parabola	포물선. Parabola antenna = 접시형 안테나
+cassegrain	카세그레인 안테나: 반사판 두 개를 쓰는 안테나
+cotton	면화
+synchronizer	싱크로나이저: 동기 장치
+ratchet	래칫(한쪽으로만 도는 톱니)
+clutch	클러치
+radian	라디안: 각도 단위(1 rad ≈ 57.3°)
+rad	라디안(m-rad = 복원력 면적 단위)
+micro	마이크로(작은). Micro-Bridge = 미국 내륙 일관 수송
+mini	미니. Mini-Land Bridge = 해상+대륙철도 일관 수송
+siberian	시베리아의. Siberian Land Bridge = 시베리아 철도 경유 수송
+abort	중단. Abort line = 진입 중단선
+tarpaulin	타폴린: 방수포
+kst	KST: 한국표준시
+eqn	Eqn. of Time = 균시차
+arbitrary	임의의
+nfu	NFU: 비추종(Non Follow-Up) 조타
+mhws	MHWS: 대조평균고조면
+mhwn	MHWN: 소조평균고조면
+mhhw	MHHW: 평균고고조면
+mhwi	MHWI: 평균고조간격
+tiller	틸러: 타두에 끼운 손잡이(타 조작 팔)
+buffer	완충. Buffer spring = 완충 스프링
+quadrant	쿼드런트: 부채꼴 타 조작 장치
+adjusting	조정하는
+outturn	양륙. Outturn report = 양하 화물 보고서
+acceleration	가속도. Acceleration error = 가속도 오차
+deflection	편향. Ballistic deflection error = 동요 편향 오차
+labeling	레이블(표지) 부착
+marking	표시
+placarding	표찰 부착
+declaration	신고. Export declaration = 수출 신고
+administered	관리된. Administered rate = 정책 운임
+haneda	하네다(일본 항구 이름)
+morale	사기. Morale survey = 사기 조사
+indicator	표시기
+airing	환기(공기 치환)
+drying	건조
+gassing	가스 치환. Gassing up = 화물 가스 채우기
+nox	NOx: 질소산화물
+sox	SOx: 황산화물
+pelorus	펠로러스: 방위 측정용 보조 방위반
+dusk	황혼
+centering	중심. Centering error = 중심 오차
+shade	차광. Shade error = 차광 유리 오차
+filling	채움. Filling current = 창조류
+economizer	절탄기(배기 열로 급수 예열)
+compressor	압축기
+sounding	측심(탱크 깊이 재기)
+nh	NH3: 암모니아
+kuroshio	쿠로시오: 일본 남쪽을 흐르는 강한 난류
+probable	가장 그럴듯한. Most probable position = 최확위치
+landed	양륙된. Over landed = 초과 양륙
+franchise	면책 비율(일정 금액 이하 손해 미보상)
+janus	야누스 배열: 앞뒤 두 방향 빔(도플러 로그)
+hp	Hp: 추산 자오선 고도
+tugboat	예인선(터그보트)
+mfag	MFAG: 위험물 사고 의료 응급처치 지침
+imsbc	IMSBC 코드: 국제 해상 고체 산적화물 코드
+imdg	IMDG 코드: 국제 해상 위험물 코드
+ems	EmS: 위험물 운송 선박 비상 대응 절차
+rich	농후한(혼합기)
+lean	희박한(혼합기)
+gulf	만(灣). Gulf = 멕시코만 연안 지역
+alb	ALB: 아메리카 랜드브리지
+verge	버지 글라스: 컴퍼스 볼의 덮개 유리
+gasket	개스킷(밀봉재)
+filler	주입구. Filler plug = 주입구 마개
+roller	롤러
+trench	해구(깊은 골짜기)
+plateau	해대(해저 고원)
+apron	에이프런: 안벽에 붙은 하역 작업 구역
+marshalling	마셜링 야드: 선적 순서대로 컨테이너를 늘어놓는 곳
+depot	데포(내륙 컨테이너 기지)
+cowl	카울(통풍통 머리)
+mushroom	버섯형 통풍기
+cabin	선실
+wall	벽
+tariff	운임표(정기선)
+worldscale	월드스케일: 유조선 운임 지수
+intascale	인타스케일: 곡물선 운임 기준
+singapore	싱가포르
+phillip	필립 채널(싱가포르 해협의 수로)
+fathom	패덤: 수심 단위 1패덤 = 6피트 ≈ 1.83m
+sts	STS: 선박 간 화물 이송(Ship to Ship)
+es	ES: 비상정지(Emergency Stop)
+hair	머리카락. Hair net = 헤어 네트
+bump	충격. Bump cap = 안전 모자
+cap	모자·캡
+belt	벨트. Safety belt = 안전대
+wig	WIG: 수면비행선박(Wing-In-Ground)
+fiata	FIATA: 국제운송주선인협회
+fiost	FIOST: 선적·양륙·적부·트리밍 비용 화주 부담
+fio	FIO: 선적·양륙 비용 화주 부담
+rd	R.D.: 지향성 무선표지국
+rg	R.G.: 무선방향탐지국
+rc	R.C.: 무지향성 무선표지국
+rw	R.W.: 회전 무선표지국
+capillary	모세관. Capillary wave = 표면장력파
+skate	스케이트(구명정 하강 시 미끄럼 받침)
+skates	스케이트(복수)
+fenders	펜더(방현재, 복수)
+phone	전화(Diaphragm phone = 진동판 신호기)
+settling	침전
+sump	섬프(바닥 고임 탱크)
+paddle	패들. Paddle wheel = 외륜
+voith	보이트-슈나이더 추진기: 수직 날개 회전식
+schneider	보이트-슈나이더 추진기의 이름
+strike	파업. Strike clause = 파업 약관
+paramount	최우선의. Paramount clause = 지상약관
+mcc	MCC: 수색구조 위성 임무통제센터
+medevac	MEDEVAC: 환자 의료 후송
+medico	MEDICO: 무선 의료 조언
+spider	스파이더(방사형 지지대)
+world	세계
+brilliance	밝기. Brilliance control = 휘도 조정
+rdf	RDF: 무선방향탐지기
+console	콘솔(조작대)
+frp	FRP: 섬유강화플라스틱
+club	클럽. P&I club = 선주상호보험조합
+pid	PID: 비례·적분·미분 제어
+attack	받음. Attack angle = 받음각
+summer	하기(여름) 만재흘수선
+atomization	무화(연료를 미립자로 분사)
+summary	요약. Job summary = 직무 요약
+devanning	디배닝: 컨테이너에서 화물을 꺼내는 작업
+vanning	배닝: 컨테이너에 화물을 싣는 작업
+wetting	젖음. Wetting damage = 침수 손상
+ebl	EBL: 전자 방위선(레이더)
+vrm	VRM: 가변 거리환(레이더)
+buttock	버턱 라인: 선체를 세로로 자른 단면선
+breeches	Breeches buoy = 바지형 구명대(줄 타고 이송)
+canvas	캔버스(범포)
+diagram	도표. Trim diagram = 트림 도표
+customary	관습의. Customary quick despatch = 관습적 조속 하역
+quick	빠른
+shoe	슈(받침)
+lapping	겹침. Over-lapping = 중첩
+grade	등급(화물유 종류)
+sg	SG: 비중(Specific Gravity)
+staff	깃대. Flag staff = 국기 깃대
+kedge	케지 앵커: 보조용 작은 닻
+upload	업로드(위성으로 송신)
+responsibilities	책무
+membrane	멤브레인(얇은 막). Membrane tank = 박막형 탱크
+spotting	위치 맞추기
+refuge	피난. Refuge port = 피난항
+nutation	장동(자이로 축의 미세한 흔들림)
+finder	찾는 도구. Star finder = 성도판
+outboard	선외쪽의
+inboard	선내쪽의
+lst	LST: 전차상륙함
+lloyd	로이드 선급
+parcel	소포·소량 화물
+rtg	RTG: 타이어식 갠트리 크레인
+balancing	균형. Balancing weight = 평형추
+gimbal	짐벌: 흔들려도 수평을 유지하는 받침
+enlarged	확대된. Enlarged link = 확대 고리
+shipside	선측의
+igniting	점화하는
+drum	드럼(와이어 감는 통)
+sopep	SOPEP: 선상 기름오염 비상계획서
+smpep	SMPEP: 유해액체물질 해양오염 비상계획서
+pivot	피벗(축받이)
+finding	찾기. Distance finding station = 거리 측정국
+rotating	회전하는
+vapor	증기
+vapour	증기
+tallyman	검수원
+longshoreman	항만 하역 인부
+absolute	절대의. Absolute total loss = 절대전손
+thyratron	사이러트론: 방전관(레이더 변조용)
+pps	pps: 초당 펄스 수
+crank	Crank ship = GM이 작아 쉽게 기울고 천천히 복원되는 배(텐더선)
+dhd	DHD: 체선료의 절반을 조출료로(Despatch Half Demurrage)
+reversible	가역의, 서로 상계할 수 있는
+amver	AMVER: 미국 상선 상호구조 시스템
+fax	팩스. Weather fax = 기상 팩시밀리
+routing	경로 선정. Weather routing = 기상 항로
+wetness	젖음. Deck wetness = 갑판 침수
+crosswise	수평의(부서 간). Crosswise communication = 수평적 의사소통
+downward	하향의
+chocking	쐐기 박기
+fiber	섬유. Fiber optic = 광섬유
+optic	광학의
+mode	모드(방식)
+benzol	벤졸(벤젠)
+turpentine	테레빈유
+camphor	장뇌. Camphor oil = 장뇌유
+mineral	광물의. Mineral spirit = 광물성 용제
+spirit	용제(알코올성 액체)
+mpa	MPa: 메가파스칼(압력 단위)
+bush	부시(축받이 통)
+geodetic	측지의. Geodetic datum = 측지계
+critical	중요한. Critical point = 임계점(변침 지점)
+manoeuvrability	조종성
+recording	기록
+fading	페이딩: 수신 신호가 약해졌다 강해지는 현상
+splitting	분열
+shadowing	그림자 효과(가려짐)
+boss	보스(프로펠러 중심부)
+garboard	가버드 판: 용골 바로 옆 외판
+impeller	임펠러(회전 날개). Impeller log = 회전식 선속계
+mixer	혼합기
+magnetron	마그네트론: 레이더 송신 발진관
+modulator	변조기
+counseling	상담
+aptitude	적성
+suggestion	제안
+tml	TML: 운송허용 수분 한계
+heterodyne	헤테로다인. Super heterodyne = 수퍼헤테로다인 수신 방식
+volatile	휘발성의
+disc	디스크(밸브 원판)
+recirculation	재순환
+origin	원산지. Certificate of origin = 원산지 증명서
+swb	SWB: 해상화물운송장(Sea Waybill)
+performance	성능
+gdop	GDOP: 위성 배치에 따른 측위 정밀도 저하율
+stable	안정된
+equilibrium	평형
+enzyme	효소
+worm	웜(나사 기어)
+perpendicularity	수직도. Perpendicularity error = 수직 오차
+screws	스크루(추진기, 복수)
+elevation	높이. Charted elevation = 해도 표기 등고
+spindle	스핀들(회전축)
+riding	정박. Riding at two anchors = 쌍묘박
+lying	정박. Lying at single anchor = 단묘박
+saddle	새들(안장 받침)
+aco	ACO: 항공수색조정관
+fetch	취송거리: 바람이 막힘없이 불어 간 거리
+hypothecation	담보. Letter of hypothecation = 담보 각서
+sensing	감지
+lbp	LBP: 수선간장
+loa	LOA: 전장(선체 맨 앞~맨 뒤 길이)
+engineer	기관사. Chief engineer = 기관장
+sru	SRU: 수색구조대
+tilt	경사. Damping in tilt = 경사 제진식
+electromagnetic	전자기의. Electromagnetic log = 전자식 선속계
+canvassing	집화(화물 모집). Canvassing agent = 집화 대리점
+husbanding	선박 관리 대행. Husbanding agent = 선박 관리 대리점
+turbocharger	과급기(배기 터빈으로 공기 압축)
+zig	Zig-zag = 지그재그
+zag	Zig-zag = 지그재그
+citadel	시타델: 해적 피습 시 선원 대피 공간
+formative	형성기의(태풍 발생기)
+decaying	쇠약기의(태풍 소멸기)
+intensification	발달(태풍 발달기)
+exh	Exh.: 배기(Exhaust)
+pest	페스트
+groupage	혼재(여러 화주 화물을 한 컨테이너에)
+mb	Mb/s: 초당 메가비트
+precision	정밀
+engraving	조각
+bts	BTs: 유기주석화합물(선저 도료 유해물질)
+rapson	랩슨 슬라이드: 램식 조타기 구조
+slide	슬라이드(미끄럼)
+butane	부탄
+ethylene	에틸렌
+propane	프로판
+ammonia	암모니아
+booster	부스터(승압). Booster pump = 승압 펌프
+deepwell	딥웰 펌프: 탱크 안에 세운 수직형 화물 펌프
+mounted	설치된. Deck-mounted = 갑판 설치형
+stormrail	스톰레일: 통로의 손잡이 난간
+innovation	혁신(새로운 기법)
+hydrocarbon	탄화수소
+advection	이류. Advection fog = 이류무
+signalling	신호. Signalling lamp = 신호등
+lamps	등(복수)
+generators	발생기(복수). Smoke generators = 발연 장치
+jumbo	점보. Jumbo boom = 중량물용 대형 붐
+charterage	용선료
+pa	PA: 개략 위치(Position Approximate, 해도 기호)
+db	dB: 데시벨(소리 크기 단위)
+insulated	단열된. Insulated container = 단열 컨테이너
+fak	FAK: 품목 무차별 운임(Freight All Kinds)
+tlo	TLO: 전손 담보(Total Loss Only)
+fpl	FPL: 분손 부담보(Free from Particular Loss)
+profile	측면도. Construction profile plan = 구조 측면도
+cock	Cock bill = 닻을 호즈 밖으로 매달아 투묘 준비
+cement	시멘트
+diversion	항로 변경(이로)
+excess	초과. Excess = 공제 초과액(보험)
+radial	방사형의. Radial davit = 회전식 대빗
+pivoted	축 회전식의. Pivoted davit = 선회식 대빗
+vaporizer	기화기
+reliquefaction	재액화
+fm	FM: 주파수 변조
+dipole	다이폴(쌍극) 안테나
+sgot	SGOT(AST): 간 기능 검사 수치
+sgpt	SGPT(ALT): 간 기능 검사 수치
+limber	림버 보드: 빌지 웰 덮개판
+stabilizer	스태빌라이저(횡요 감쇠 장치)
+asas	ASAS: 아시아 지상 분석 일기도(일본 기상청 지상 실황도)
+permeability	침수율: 구획 용적 중 물이 들어갈 수 있는 비율
+bdi	BDI: 발틱 건화물 운임 지수
+bci	BCI: 케이프사이즈 운임 지수
+bhi	BHI: 핸디사이즈 운임 지수
+bpi	BPI: 파나막스 운임 지수
+bsi	BSI: 수프라막스 운임 지수
+gain	이득(레이더 수신 증폭도). Gain 조정 = 감도 조정
+nw	북서(North West)
+nc	NC: 국제신호서의 조난 신호(“본선은 조난 중, 즉시 원조 바람”)
+cta	CTA: 케이프타운 협정(어선 안전에 관한 국제 협정)
+torremolinos	토레몰리노스 협약: 어선 안전에 관한 국제 협약
+un	UN: 국제연합
+fao	FAO: 유엔식량농업기구
+eez	EEZ: 배타적 경제수역
+iuu	IUU: 불법·비보고·비규제 어업
+kcal	킬로칼로리(열량 단위)
+otter	오터. Otter trawl = 전개판을 단 끌그물
+warp	와프: 끌그물을 끄는 줄
+pendant	펜던트: 짧은 연결 줄
+webbing	웨빙: 띠 모양 직물(안전대 끈)
+recorder	기록기
+telesounder	텔레사운더: 그물 수심 측정 장치
+swinging	흔들림·선회. Swinging = 선수 회전
+split	분할
+dressed	손질된(어류 처리)
+glaze	글레이즈: 냉동 수산물 표면의 얼음 막
+ph	pH: 수소이온 농도(산성·염기성 정도)
+atp	ATP: 아데노신삼인산
+id	ID: 식별(정보)
+fishpond	양어장(가두리 등 어류 사육지)
+saxitoxin	삭시톡신: 마비성 패류 독소
+ciguatera	시가테라: 열대 어류 독에 의한 식중독
+salmonella	살모넬라균
+tetrodotoxin	테트로도톡신: 복어 독
+nino	El Niño(엘니뇨): 적도 동태평양 수온이 평년보다 높아지는 현상
+nina	La Niña(라니냐): 적도 동태평양 수온이 평년보다 낮아지는 현상
+iopp	IOPP: 국제기름오염방지증서
+ispp	ISPP: 국제하수오염방지증서
+towline	예인줄
+freezing	동결(냉동)
+fillet	필레: 뼈를 발라낸 생선 살
+glazing	글레이징: 냉동 수산물에 얼음 막을 입히는 작업
+bridle	브라이들: 두 가닥으로 갈라 매는 줄(그물·예인)
+snap	Snap back = 끊어진 줄이 튕겨 돌아오는 현상
+endless	끝없는(Endless belt = 고리형 벨트)
+ecdis	ECDIS: 전자해도표시정보시스템(전자해도를 띄워 항해에 쓰는 장치)
+stcw	STCW: 선원의 훈련·자격증명·당직근무 기준에 관한 국제협약

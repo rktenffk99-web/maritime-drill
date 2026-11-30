@@ -13,8 +13,11 @@ const port=P.lookup(q,'port');
 assert.equal(port.context.startsWith('항구'),true);
 assert.ok(port.basic.length>0);
 assert.doesNotMatch(P.html(q,"don't <b>"),/<b>/);
-// Not English, or not a navigator grade: plain escaped text, no spans.
-assert.equal(P.html({...q,'과목':'항해'},'port <x>'),'port &lt;x&gt;');
+// Not a navigator grade: plain escaped text, no spans. (v5.62: English words inside
+// Korean navigator questions do get word spans, with basic meanings only.)
+assert.equal(P.html({...q,_short:'engi3','과목':'기관1'},'port <x>'),'port &lt;x&gt;');
+assert.equal(P.html({...q,'과목':'항해'},'port <x>'),'<span class="mdw" data-mdw="port">port</span> &lt;x&gt;');
+assert.equal(P.lookupAny({...q,'과목':'항해'},'port').context,'');
 assert.equal(P.hint({...q,'과목':'항해'}),'');
 assert.match(P.hint(q),/단어를 누르면 뜻이 나옵니다/);
 // Every English question in coverage renders at least one tappable word in its stem.

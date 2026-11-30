@@ -31,7 +31,7 @@ function harness(options={}){
   const h={s,run:code=>vm.runInContext(code,s),status,prompts,notices,timers,
     advance(ms){now+=ms},emit(name,event){for(const fn of listeners[name]||[])fn(event)},poll:()=>interval(),
     respond(response={}){oauthConfig.callback({access_token:'test-token',expires_in:3600,scope:'https://www.googleapis.com/auth/drive.appdata',...response})},
-    error(type){oauthConfig.error_callback({type})},get counts(){return {network,syncs,revokes}}};
+    error(type){oauthConfig.error_callback({type})},get config(){return oauthConfig},get counts(){return {network,syncs,revokes}}};
   h.enable=()=>h.run('driveSyncSaveState({...driveSyncDefaultState(),enabled:true})');
   h.save=(token='test-token',seconds=3600)=>s.driveSyncSaveSessionToken({access_token:token,expires_in:seconds});
   return h;
@@ -286,6 +286,24 @@ let count=0;async function test(name,fn){await fn();count++;console.log('PASS '+
     h.emit('click',click);assert.equal(h.prompts.length,2,'a failed renewal waits 5 minutes');
     h.advance(5*60000);h.emit('click',{target:{closest:s=>s.includes('md-drive-auth-banner')?{}:null}});assert.equal(h.prompts.length,2,'banner button runs its own flow');
     h.emit('click',click);assert.equal(h.prompts.length,3);
+  });
+  await test('v5.62: the synced account is remembered so renewals skip the account chooser',async()=>{
+    const h=harness();let auth='';h.s.fetch=async(url,opts)=>{if(String(url).includes('/drive/v3/about')){auth=opts.headers.Authorization;return new Response(JSON.stringify({user:{emailAddress:'sailor@example.com'}}))}return new Response('{}')};
+    const p=h.s.driveSyncRequestToken(true);h.respond({access_token:'first'});await p;
+    for(let i=0;i<5;i++)await Promise.resolve();await new Promise(r=>setImmediate(r));
+    assert.equal(auth,'Bearer first');assert.equal(h.s.__mdDriveAccountHint(),'sailor@example.com');
+    assert.equal(h.config.login_hint,undefined,'no hint before the account is known');
+    const q=h.s.driveSyncRequestToken(true,true);
+    assert.equal(h.prompts.length,2);assert.equal(h.prompts[1].prompt,'');assert.equal(h.config.login_hint,'sailor@example.com');
+    h.respond({access_token:'second'});await q;
+    h.enable();h.s.disconnectGoogleDriveSync();assert.equal(h.s.__mdDriveAccountHint(),'','disconnect forgets the account');
+  });
+  await test('v5.62: a keyboard answer renews like a click; modifier keys and repeats do not',async()=>{
+    const h=harness();h.enable();h.save();h.emit('DOMContentLoaded');await Promise.resolve();
+    h.advance(45*60000);
+    h.emit('keydown',{type:'keydown',key:'Shift',target:{closest:()=>null}});assert.equal(h.prompts.length,0);
+    h.emit('keydown',{type:'keydown',key:'1',repeat:true,target:{closest:()=>null}});assert.equal(h.prompts.length,0);
+    h.emit('keydown',{type:'keydown',key:'1',target:{closest:()=>null}});assert.equal(h.prompts.length,1,'15 minutes left: renew within 20');
   });
   console.log(`drive-auth tests: PASS (${count} cases)`);
 })().catch(error=>{console.error(error);process.exitCode=1});

@@ -35,16 +35,40 @@
     const ids=g.keys[`${q._year}|${short}${tail}`]||g.keys[`${q._year}|${short.replace(/e$/,'')}${tail}`];
     return ids?ids.map(i=>g.terms[i]).filter(Boolean):[];
   }
+  // v5.62: English words inside Korean navigator questions (ECDIS, Gyrocompass,
+  // TCPA …): the study lexicon's basic sense, or the navigator glossary's short
+  // meaning for abbreviations the lexicon lacks.
+  // Function words inside English choices of Korean questions ("Deviation from route").
+  const STOP=new Set(['a','an','the','of','to','from','in','on','at','by','for','with','and','or','is','are','be','as','it','its','this','that','not','no','into','than']);
+  function naviQuestion(q){return !!q&&q['과목']!=='영어'&&/^navi[23]/.test(String(q._short||q._gradeShort||''));}
+  function englishInKorean(word){
+    let w=normal(word);const d=data(),g=global.MDNaviTermGlossary;
+    if(w.includes("'"))w=w.split("'")[0]; // officer's → officer
+    if(w.length<2)return null;
+    const lex=d&&d.lexicon&&d.lexicon[w];
+    // The navigator glossary wins: it also repairs weak lexicon senses (ECDIS, STCW).
+    const basic=(g&&g.english&&g.english[w])||((lex&&lex[0]&&!/미등록|미확정/.test(lex[0]))?lex[0]:'');
+    if(!basic)return null;
+    const hangul=d&&d.hangulReadings&&d.hangulReadings[w]||'';
+    const ipa=lex&&lex[1]||'';
+    return {word:w,context:'',basic,reading:hangul&&ipa.startsWith('/')?hangul+' '+ipa:(ipa||hangul)};
+  }
+  function lookupAny(q,word){return eligible(q)?lookup(q,word):englishInKorean(word);}
   function termHtml(q,value){
     const list=termList(q).slice().sort((a,b)=>b[0].length-a[0].length);
-    if(!list.length)return H(value);
+    const words=naviQuestion(q);
+    if(!list.length&&!words)return H(value);
     if(anchor&&!anchor.isConnected)hide();
     currentQ=q;
     const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-    const re=new RegExp(list.map(([n])=>esc(n)).join('|'),'g');
+    // Terms first (longest wins), then any English word outside a term.
+    const re=new RegExp((list.length?list.map(([n])=>esc(n)).join('|')+'|':'')+WORD.source,'g');
+    const termSet=new Set(list.map(([n])=>n));
     let out='',last=0;
     value.replace(re,(m,offset)=>{
-      out+=H(value.slice(last,offset))+`<span class="mdw" data-mdt="${H(m)}">${H(m)}</span>`;
+      out+=H(value.slice(last,offset));
+      if(termSet.has(m))out+=`<span class="mdw" data-mdt="${H(m)}">${H(m)}</span>`;
+      else out+=words&&!STOP.has(normal(m))&&englishInKorean(m)?`<span class="mdw" data-mdw="${H(normal(m))}">${H(m)}</span>`:H(m);
       last=offset+m.length;return m;
     });
     return out+H(value.slice(last));
@@ -102,7 +126,7 @@
       box.innerHTML=`<div class="mdw-w">${H(term.name)}</div><div class="mdw-c">${H(term.definition)}</div>`;
       place(el);return;
     }
-    const info=lookup(currentQ,el.getAttribute('data-mdw'));
+    const info=lookupAny(currentQ,el.getAttribute('data-mdw'));
     if(!info)return;
     hide();ensureStyle();
     anchor=el;el.classList.add('mdw-on');
@@ -151,5 +175,5 @@
   if(global.document){
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();
   }
-  global.MDEnglishWordPopup={html,hint,lookup,eligible,show,hide,termList,termLookup};
+  global.MDEnglishWordPopup={html,hint,lookup,lookupAny,englishInKorean,eligible,show,hide,termList,termLookup};
 })(window);

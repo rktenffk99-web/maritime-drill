@@ -11,6 +11,22 @@
   function unsynced(){try{return !!localStorage.getItem(UNSYNCED_KEY)}catch(e){return false}}
   function markUnsynced(){try{localStorage.setItem(UNSYNCED_KEY,String(Date.now()))}catch(e){}}
   function clearUnsynced(){try{localStorage.removeItem(UNSYNCED_KEY)}catch(e){}}
+  // v5.62: remember which Google account this browser syncs with, so a renewal
+  // goes straight through (login_hint) instead of stopping at the account chooser
+  // on a PC signed in to several Google accounts. Device-local, never synced.
+  const HINT_KEY='maritime-drill:drive-account-hint:v1';
+  function accountHint(){try{return localStorage.getItem(HINT_KEY)||''}catch(e){return ''}}
+  function clearAccountHint(){try{localStorage.removeItem(HINT_KEY)}catch(e){}}
+  function rememberAccount(accessToken){
+    if(typeof fetch!=='function')return;
+    Promise.resolve().then(()=>fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)',
+      {headers:{Authorization:'Bearer '+accessToken}}))
+      .then(r=>r&&r.ok?r.json():null)
+      .then(about=>{const email=about&&about.user&&about.user.emailAddress;
+        if(typeof email==='string'&&/^[^@\s]+@[^@\s]+$/.test(email)){try{localStorage.setItem(HINT_KEY,email)}catch(e){}}})
+      .catch(()=>{});
+  }
+  window.__mdDriveAccountHint=accountHint;
   window.__mdDriveUnsynced=unsynced;
   window.__mdDriveClearUnsynced=clearUnsynced;
   let memoryToken=null,memoryOnly=false,gisPromise=null,authPromise=null,cancelAuth=null;
@@ -123,6 +139,7 @@
           if(!google.accounts.oauth2.hasGrantedAllScopes(response,DRIVE_SYNC_SCOPE))
             throw new Error('학습 기록을 동기화하려면 Drive 앱 데이터 권한이 필요합니다.');
           driveSyncSaveSessionToken(response);driveSyncLastError='';
+          rememberAccount(response.access_token);
         }catch(e){error=e}
       }
       if(error)rejectAuth(error);else resolveAuth(response.access_token);
@@ -130,14 +147,15 @@
     }
     cancelAuth=()=>finish(new Error('Google 연결을 취소했습니다.'));
     try{
-      driveSyncTokenClient=google.accounts.oauth2.initTokenClient({
+      const hint=accountHint();
+      driveSyncTokenClient=google.accounts.oauth2.initTokenClient(Object.assign({
         client_id:DRIVE_SYNC_CLIENT_ID,scope:DRIVE_SYNC_SCOPE,
         callback:response=>finish(response&&response.access_token?null:new Error('Google Drive 연결을 승인하지 못했습니다. 다시 연결하세요.'),response),
         error_callback:error=>finish(new Error(error&&error.type==='popup_failed_to_open'
           ?'Google 로그인 팝업이 차단되었습니다. 이 사이트의 팝업을 허용하고 다시 연결하세요.'
           :error&&error.type==='popup_closed'?'Google 로그인 창을 닫았습니다. 연결 버튼으로 다시 시도할 수 있습니다.'
           :'Google 로그인 창을 열지 못했습니다. 다시 연결하세요.'))
-      });
+      },hint?{login_hint:hint}:{}));
       // No forced account chooser on every renewal. No background popup attempts.
       driveSyncTokenClient.requestAccessToken({prompt:''});
     }catch(error){finish(error)}
@@ -211,7 +229,7 @@
     if(!driveSyncSaveState(state)){
       driveSyncLastError='연결 해제 설정을 저장하지 못했습니다.';driveSyncRefreshPanel();return;
     }
-    driveSyncClearSessionToken();driveSyncLastError='';
+    driveSyncClearSessionToken();clearAccountHint();driveSyncLastError='';
     if(editTimer!==null)clearTimeout(editTimer);
     editTimer=null;editPending=false;editBurstStartedAt=0;activeAutoKind=null;nextCheckAt=0;retryAfter=0;failures=0;
     driveSyncRefreshPanel();
@@ -273,10 +291,15 @@
   // v5.48: Google tokens last about an hour and cannot be renewed in the
   // background (the Google window needs a click). Renew on an ordinary click
   // shortly before or after expiry, so long sessions keep syncing.
-  const RENEW_BEFORE_MS=10*60*1000,RENEW_RETRY_MS=5*60*1000;let lastRenewAt=0;
+  // v5.62: 20 minutes ahead, and keyboard answers (1~4, Enter) count like clicks,
+  // so a session driven by shortcuts keeps its connection too.
+  const RENEW_BEFORE_MS=20*60*1000,RENEW_RETRY_MS=5*60*1000;let lastRenewAt=0;
   function renewOnClick(event){
-    if(!authState().enabled||!navigator.onLine||authPromise||driveSyncBusy||!gisReady())return;
+    if(!authState().enabled||!navigator.onLine||authPromise||!gisReady())return;
+    if(event&&event.type==='keydown'&&(event.repeat||['Shift','Control','Alt','Meta','CapsLock','Tab'].includes(event.key)))return;
     const token=driveSyncLoadSessionToken();
+    // Renewing mid-request would cancel it; an expired token cannot finish it anyway.
+    if(token&&driveSyncBusy)return;
     if(token&&Number(token.expiresAt)-Date.now()>RENEW_BEFORE_MS)return;
     if(lastRenewAt&&Date.now()-lastRenewAt<RENEW_RETRY_MS)return;
     const target=event&&event.target;
@@ -385,6 +408,7 @@
     });
     window.addEventListener('pageshow',wake);
     document.addEventListener('click',renewOnClick,true);
+    document.addEventListener('keydown',renewOnClick,true);
     window.addEventListener('beforeunload',warnBeforeLeaving);
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
     tick();
