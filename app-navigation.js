@@ -49,7 +49,7 @@
     const label=document.getElementById('md-sync-summary-label');
     const last=document.getElementById('md-sync-summary-last');
     if(!label||!last)return;
-    const state=driveSyncLoadState(),status=driveSyncPanelStatus();
+    const state=typeof window.mdDriveSyncHeader==='function'?window.mdDriveSyncHeader():driveSyncLoadState(),status=driveSyncPanelStatus();
     const text=state.enabled?'Drive · '+status.label:'이 기기에 저장 · Drive 연결 안 됨';
     if(label.textContent!==text)label.textContent=text;
     label.style.color=status.tone;

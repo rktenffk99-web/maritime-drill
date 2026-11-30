@@ -36,7 +36,6 @@
   let generation=0,credentialGeneration=0,observedCredential=null,initialized=false;
   window.__mdDriveAuthGeneration=()=>{driveSyncLoadSessionToken();return generation+credentialGeneration;};
   const originalRefresh=driveSyncRefreshPanel;
-  const originalStatus=driveSyncPanelStatus;
   const originalManaged=isManagedStorageKey;
   // Network checks are much less frequent when there are no new answers.
   // Local answers still persist synchronously; only their Drive transfer is debounced.
@@ -329,6 +328,15 @@
     // Pausing this browser must not revoke the phone's grant as a side effect.
     backupNotice('이 브라우저의 자동 동기화를 껐습니다. 다른 기기와 Drive 기록은 유지합니다.');
   };
+  // v5.65: same rules as index.html's status, from the header only (no field clocks).
+  function baseStatus(state){
+    if(driveSyncBusy)return {label:'동기화 중…',tone:'#2563EB'};
+    if(driveSyncLastError)return {label:'오류 · '+driveSyncLastError,tone:'#DC2626'};
+    if(!state.enabled)return {label:'사용 안 함',tone:'#64748B'};
+    if(!navigator.onLine)return {label:'오프라인 · 로컬 저장 중',tone:'#D97706'};
+    if(!driveSyncHasToken())return {label:'연결 갱신 필요',tone:'#D97706'};
+    return {label:'자동 동기화 켜짐',tone:'#059669'};
+  }
   driveSyncPanelStatus=function(){
     if(authPromise)return {label:'Google 연결 확인 중…',tone:'#2563EB'};
     const state=authState();
@@ -336,12 +344,12 @@
     if(state.enabled&&relayConfig()&&!driveSyncHasToken())
       return relayPromise?{label:'자동 연결(중계기) 확인 중…',tone:'#2563EB'}:relayError?{label:'중계기 연결 실패 · '+relayError,tone:'#DC2626'}:{label:'자동 연결 대기',tone:'#64748B'};
     if(state.enabled&&!driveSyncHasToken())return {label:'연결 갱신 필요 · 동기화 일시 중지',tone:'#D97706'};
-    if(driveSyncLastError)return originalStatus();
+    if(driveSyncLastError)return baseStatus(state);
     if(driveSyncBusy&&activeAutoKind==='check')return {label:'Drive 최신 기록 확인 중…',tone:'#64748B'};
     if(driveSyncBusy&&activeAutoKind==='change')return {label:'Drive 변경 기록 전송 중…',tone:'#2563EB'};
     if(state.enabled&&editPending)return {label:'기기에 저장됨 · Drive 전송 대기',tone:'#D97706'};
     if(state.enabled&&window.__mdDriveSyncDeferred)return {label:'기기에 저장됨 · Drive 병합 대기',tone:'#D97706'};
-    return originalStatus();
+    return baseStatus(state);
   };
   function refreshBanner(){
     if(!document.body)return;

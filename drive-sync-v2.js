@@ -9,6 +9,13 @@
   const SYNC_V2_MAX_FIELD_META=30000;
   const EXAM_DELETE_PREFIX='maritime-drill:deleted-exam:v3:';
 
+  // v5.65: status text and enabled checks need only the header. Decoding every
+  // key's field clocks took ~50 ms per read on a large record (several per answer).
+  function mdSyncHeader(){
+    const codec=window.__mdDriveStateCodec;
+    return codec&&typeof codec.loadHeader==='function'?codec.loadHeader():driveSyncLoadState();
+  }
+  window.mdDriveSyncHeader=mdSyncHeader;
   function mdSyncIsPlainObject(value){
     return !!value && typeof value==='object' && !Array.isArray(value);
   }
@@ -735,11 +742,11 @@
     const seen=new Set([file.id]);
     for(const candidate of extras){
       if(seen.has(candidate.id))continue;seen.add(candidate.id);
-      if(!driveSyncLoadState().enabled||connectionVersion!==mdSyncConnectionVersion())throw new Error('Google 연결이 변경되어 동기화를 중단했습니다.');
+      if(!mdSyncHeader().enabled||connectionVersion!==mdSyncConnectionVersion())throw new Error('Google 연결이 변경되어 동기화를 중단했습니다.');
       let payload;
       try{payload=await driveSyncDownloadPayload(candidate.id)}
       catch(error){if(error&&error.status===404)continue;throw error}
-      if(!driveSyncLoadState().enabled||connectionVersion!==mdSyncConnectionVersion())throw new Error('Google 연결이 변경되어 동기화를 중단했습니다.');
+      if(!mdSyncHeader().enabled||connectionVersion!==mdSyncConnectionVersion())throw new Error('Google 연결이 변경되어 동기화를 중단했습니다.');
       payload=mdSyncValidateRemote(payload);file.downloaded.set(candidate.id,payload);
       merged=mdSyncMergeSnapshots(merged.items,payload.items,merged.itemMeta,mdSyncRemoteMetadata(payload,candidate),null,null);
       revision=Math.max(revision,Number(payload.revision)||0);
@@ -748,7 +755,7 @@
   }
 
   function mdSyncCheckConnection(version){
-    if(!driveSyncLoadState().enabled||version!==mdSyncConnectionVersion())throw new Error('Google 연결이 변경되어 동기화를 중단했습니다.');
+    if(!mdSyncHeader().enabled||version!==mdSyncConnectionVersion())throw new Error('Google 연결이 변경되어 동기화를 중단했습니다.');
   }
   async function mdSyncPreserveDevice(payload,file,connectionVersion){
     const protocol=window.__mdDriveDeviceSnapshots;if(!protocol)return;
@@ -800,7 +807,7 @@
 
   // Show the latest successful contact with Drive, not only the last local apply.
   function mdSyncLastLabel(){
-    const s=driveSyncLoadState(),a=Date.parse(s.lastSyncedAt||'')||0,b=Date.parse(s.lastCheckedAt||'')||0;
+    const s=mdSyncHeader(),a=Date.parse(s.lastSyncedAt||'')||0,b=Date.parse(s.lastCheckedAt||'')||0;
     return '마지막 동기화: '+driveSyncFormat(b>a?s.lastCheckedAt:s.lastSyncedAt);
   }
   if(typeof driveSyncRefreshPanel==='function'){
@@ -835,7 +842,7 @@
     try{
       const waitingVersion=mdSyncConnectionVersion();
       const run=async()=>{
-      if(waitingVersion!==mdSyncConnectionVersion()||!driveSyncLoadState().enabled&&!interactive)return;
+      if(waitingVersion!==mdSyncConnectionVersion()||!mdSyncHeader().enabled&&!interactive)return;
       if(!driveSyncHasToken()){
         // v5.63: the relay fetches a token without any click, even in the background.
         const relay=typeof window.__mdDriveRelayConfigured==='function'&&window.__mdDriveRelayConfigured();
@@ -850,7 +857,7 @@
       const connectionVersion=mdSyncConnectionVersion();
       mdSyncStage('Drive 파일 찾기');
       let file=await driveSyncFindRemoteFile();
-      if(!driveSyncLoadState().enabled||connectionVersion!==mdSyncConnectionVersion())return;
+      if(!mdSyncHeader().enabled||connectionVersion!==mdSyncConnectionVersion())return;
       if(!file){
         await mdSyncRecreateAggregate(connectionVersion,showNotice,'현재 학습 진도를 Google Drive에 처음 저장했습니다.');
         return;
@@ -870,7 +877,7 @@
         // this download was in flight. Prefer its data and use the normal
         // merge path; never hide an already visible full snapshot by recovery.
         const candidate=await driveSyncFindRemoteFile();
-        if(!driveSyncLoadState().enabled||connectionVersion!==mdSyncConnectionVersion())return;
+        if(!mdSyncHeader().enabled||connectionVersion!==mdSyncConnectionVersion())return;
         if(candidate&&candidate.size!=='0'&&candidate.size!==0){
           file=candidate;
           remote=await driveSyncDownloadPayload(file.id);

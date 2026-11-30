@@ -276,6 +276,27 @@
   // figure-missing-v540: when the shared guard drops unusable questions from
   // an open saved paper, close the old answer sheet first. The remaining
   // questions and answers continue as one new sheet instead of two resumable copies.
+  // v5.65: every answer re-renders the card, and the queue guard re-checked all
+  // questions (two passes), each re-serializing the whole source paper. Remember
+  // the verdict per question object while its text and the rule data are unchanged.
+  if(typeof global.mdQuestionContentIssue==='function'&&!global.mdQuestionContentIssue.__mdMemo){
+    const originalIssue=global.mdQuestionContentIssue,memo=new WeakMap();
+    const signature=q=>{
+      const choices=Array.isArray(q['선택지'])?q['선택지'].join('\u0001'):String(q['선택지']??'');
+      return [q._short,q._gradeShort,q._year,q._session,q['회차'],q['과목'],q['번호'],q['정답'],q['문제'],choices,q['그림'],q['밑줄']].map(v=>String(v??'')).join('\u0002');
+    };
+    const memoIssue=function(q){
+      if(!q||typeof q!=='object')return originalIssue.apply(this,arguments);
+      const sig=signature(q),hit=memo.get(q);
+      const deps=[global.__mdLearningIntegrity,global.__mdDataIdentity,global.MD_PAST,global.getPastExam];
+      if(hit&&hit.sig===sig&&hit.deps.every((d,i)=>d===deps[i]))return hit.issue;
+      const issue=originalIssue.apply(this,arguments);
+      memo.set(q,{sig,deps,issue});
+      return issue;
+    };
+    memoIssue.__mdMemo=true;
+    global.mdQuestionContentIssue=memoIssue;
+  }
   if(typeof global.mdGuardPastQueue==='function'&&!global.mdGuardPastQueue.__mdExamSessionsWrapped){
     const originalGuard=global.mdGuardPastQueue;
     const wrappedGuard=function(){
