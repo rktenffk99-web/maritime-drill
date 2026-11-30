@@ -159,3 +159,7 @@ finally:
     (OUT / 'drive-auth-report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
     print(json.dumps(report, ensure_ascii=False, indent=2))
     server.shutdown()
+
+# v5.63: the personal-relay browser checks run in the same CI job (no workflow change).
+import runpy as _runpy
+_runpy.run_path(str(Path(__file__).with_name("browser_drive_relay_v563.py")), run_name="__main__")

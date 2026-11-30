@@ -25,6 +25,7 @@ function harness(options={}){
     google:{accounts:{oauth2:{initTokenClient(config){oauthConfig=config;return {requestAccessToken(o){prompts.push(o)}}},
       hasGrantedAllScopes(response,scope){return (response.scope||'').split(' ').includes(scope)},revoke(){revokes++}}}},
     fetch:async()=>{network++;return new Response('{}')},
+    atob:globalThis.atob,btoa:globalThis.btoa,crypto:globalThis.crypto,
   };
   s.window=s;vm.createContext(s);vm.runInContext(managed,s);vm.runInContext(base,s);
   s.driveSyncOnce=async()=>{syncs++};vm.runInContext(patch,s);
@@ -304,6 +305,56 @@ let count=0;async function test(name,fn){await fn();count++;console.log('PASS '+
     h.emit('keydown',{type:'keydown',key:'Shift',target:{closest:()=>null}});assert.equal(h.prompts.length,0);
     h.emit('keydown',{type:'keydown',key:'1',repeat:true,target:{closest:()=>null}});assert.equal(h.prompts.length,0);
     h.emit('keydown',{type:'keydown',key:'1',target:{closest:()=>null}});assert.equal(h.prompts.length,1,'15 minutes left: renew within 20');
+  });
+  // v5.63: personal relay (Apps Script web app in the learner's own account)
+  const RELAY='https://script.google.com/macros/s/AKfycbTESTdeployment_ID-1234567890/exec',RKEY='abcdefghijklmnopqrstuvwxyz0123';
+  function relayFetch(h,{badKey=false,expires=3000}={}){
+    const calls={relay:0,info:0};
+    h.s.fetch=async url=>{
+      url=String(url);
+      if(url.startsWith(RELAY)){calls.relay++;assert.match(url,new RegExp('key='+RKEY));return new Response(JSON.stringify(badKey?{ok:false,error:'key'}:{ok:true,token:'relay-token-'+calls.relay}))}
+      if(url.includes('tokeninfo')){calls.info++;return new Response(JSON.stringify({expires_in:String(expires),scope:'https://www.googleapis.com/auth/drive.appdata'}))}
+      return new Response('{}');
+    };
+    return calls;
+  }
+  const settle=async()=>{for(let i=0;i<8;i++)await Promise.resolve();await new Promise(r=>setImmediate(r));};
+  await test('v5.63: with the relay, tokens arrive without any Google window, even in the background',async()=>{
+    const h=harness();const calls=relayFetch(h);h.s.localStorage.setItem('maritime-drill:drive-relay:v1',JSON.stringify({url:RELAY,key:RKEY}));
+    assert.equal(h.s.__mdDriveRelayConfigured(),true);
+    const token=await h.s.driveSyncRequestToken(false);
+    assert.equal(token,'relay-token-1');assert.equal(h.prompts.length,0);assert.equal(calls.relay,1);
+    const saved=h.s.driveSyncLoadSessionToken();assert.ok(saved.expiresAt-Date.now()<=2940*1000+5,'expiry from tokeninfo minus margin');
+  });
+  await test('v5.63: the relay renews ahead of expiry by itself; clicks never open Google',async()=>{
+    const h=harness();const calls=relayFetch(h,{expires:600});h.s.localStorage.setItem('maritime-drill:drive-relay:v1',JSON.stringify({url:RELAY,key:RKEY}));
+    h.enable();h.emit('DOMContentLoaded');await settle();
+    assert.equal(calls.relay,1,'startup fetches a token');assert.ok(h.s.driveSyncHasToken());
+    h.emit('click',{target:{closest:()=>null}});h.emit('keydown',{type:'keydown',key:'1',target:{closest:()=>null}});assert.equal(h.prompts.length,0);
+    // 600s token - 60s margin = 9 minutes; renewal starts with 5 minutes left
+    h.advance(3*60000);h.poll();await settle();assert.equal(calls.relay,1,'still fresh');
+    h.advance(2*60000);h.poll();await settle();assert.equal(calls.relay,2,'renewed within 5 minutes of expiry');
+  });
+  await test('v5.63: a wrong key is reported and nothing is saved by activation',async()=>{
+    const h=harness();relayFetch(h,{badKey:true});
+    await h.s.mdDriveRelayActivate('MDRELAY1:'+Buffer.from(JSON.stringify({u:RELAY,k:RKEY})).toString('base64url'));
+    assert.equal(h.s.localStorage.getItem('maritime-drill:drive-relay:v1'),null);
+    assert.ok(h.notices.some(n=>/비밀키가 맞지 않습니다/.test(n)));
+  });
+  await test('v5.63: activation with a connection code saves the relay, syncs, and disconnect forgets it',async()=>{
+    const h=harness();relayFetch(h);h.save('old-gis-token');
+    await h.s.mdDriveRelayActivate('MDRELAY1:'+Buffer.from(JSON.stringify({u:RELAY,k:RKEY})).toString('base64url'));
+    assert.deepEqual(JSON.parse(h.s.localStorage.getItem('maritime-drill:drive-relay:v1')),{url:RELAY,key:RKEY});
+    assert.equal(h.s.driveSyncLoadSessionToken().access_token,'relay-token-1','old token replaced');
+    assert.ok(h.counts.syncs>=1);assert.ok(h.notices.some(n=>/자동 연결을 켰습니다/.test(n)));
+    h.s.disconnectGoogleDriveSync();assert.equal(h.s.localStorage.getItem('maritime-drill:drive-relay:v1'),null);
+  });
+  await test('v5.63: a bare web-app URL pairs only with the key generated on this device',async()=>{
+    const h=harness();relayFetch(h);h.s.crypto=require('crypto').webcrypto;
+    await h.s.mdDriveRelayActivate(RELAY);assert.ok(h.notices.some(n=>/이 기기에서 만든 비밀키가 없습니다/.test(n)));
+    h.s.localStorage.setItem('maritime-drill:drive-relay-pending:v1',RKEY);
+    await h.s.mdDriveRelayActivate(RELAY);assert.equal(JSON.parse(h.s.localStorage.getItem('maritime-drill:drive-relay:v1')).key,RKEY);
+    assert.equal(h.s.localStorage.getItem('maritime-drill:drive-relay-pending:v1'),null,'pending key consumed');
   });
   console.log(`drive-auth tests: PASS (${count} cases)`);
 })().catch(error=>{console.error(error);process.exitCode=1});
