@@ -2,6 +2,11 @@
 
 해기사 필기·면접 학습 앱. 배포 주소: https://rktenffk99-web.github.io/maritime-drill/
 
+## 중계기 안내 보강: Drive API 켜기 (v5.64, 2026-11-30)
+
+- 실제 계정으로 중계기를 배포해 보니, 스크립트 프로젝트에서 Drive API를 켜야 동기화가 허용됐습니다. 안내에 “서비스 + → Drive API(v3) → 추가” 단계를 넣고, 복사하는 `appsscript.json`에도 Drive 서비스 의존성을 포함했습니다(권한은 여전히 `drive.appdata`만).
+- 이 단계를 빠뜨렸을 때 나오던 영어 오류를 “중계기 스크립트에 Drive API가 켜져 있지 않습니다…” 한글 안내로 바꿨습니다.
+
 ## Google 자동 연결(개인 중계기) (v5.63, 2026-11-30)
 
 - 설정 → Google Drive 진도 동기화 → '자동 연결(중계기) 켜기':
