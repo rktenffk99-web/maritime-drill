@@ -149,7 +149,7 @@
   }
   const RELAY_MANIFEST=JSON.stringify({timeZone:'Asia/Seoul',runtimeVersion:'V8',exceptionLogging:'STACKDRIVER',
     oauthScopes:['https://www.googleapis.com/auth/drive.appdata'],
-    webapp:{executeAs:'USER_DEPLOYING',access:'ANYONE_ANONYMOUS'}},null,2);
+    webapp:{executeAs:'USER_DEPLOYING',access:'ANYONE_ANONYMOUS'},dependencies:{enabledAdvancedServices:[{userSymbol:'Drive',version:'v3',serviceId:'drive'}]}},null,2);
   function fetchRelayToken(config){
     const cfg=config||relayConfig();
     if(!cfg)return Promise.reject(new Error('자동 연결(중계기) 설정이 없습니다.'));
@@ -282,6 +282,8 @@
         }
         if(!response.ok){
           let detail='';try{detail=(await response.json())?.error?.message||''}catch(error){if(timedOut)throw error}
+          // v5.64: a relay script's own project needs the Drive API turned on.
+          if(/has not been used in project|is disabled|accessNotConfigured|SERVICE_DISABLED/i.test(detail))detail=relayConfig()?'중계기 스크립트에 Drive API가 켜져 있지 않습니다. Apps Script 왼쪽 “서비스 +”에서 Drive API를 추가한 뒤 몇 분 후 다시 동기화하세요.':'Google Drive API가 꺼져 있습니다. 잠시 후 다시 시도하세요.';
           const error=new Error(detail||`Google Drive 요청 실패 (${response.status})`);
           error.status=response.status;throw error;
         }
@@ -398,6 +400,7 @@
           <textarea id="md-drive-relay-script" readonly rows="6" style="${ta}">${escapeHTML(relayScript(key))}</textarea></li>
         <li>왼쪽 톱니(프로젝트 설정)에서 “편집기에서 appsscript.json 매니페스트 파일 표시”를 켜고, appsscript.json 내용을 아래로 바꿉니다. <button type="button" class="btn btn-outline" style="width:auto;padding:2px 8px" onclick="mdDriveRelayCopy('md-drive-relay-manifest')">매니페스트 복사</button>
           <textarea id="md-drive-relay-manifest" readonly rows="6" style="${ta}">${escapeHTML(RELAY_MANIFEST)}</textarea></li>
+        <li>왼쪽 “서비스 +” → Drive API(v3) → 추가. (이 프로젝트에서 Drive API를 켜는 단계로, 빠뜨리면 연결은 되지만 동기화가 거부됩니다.)</li>
         <li>저장 → 배포 → 새 배포 → 유형 “웹 앱”, 실행: 나, 액세스 권한: 모든 사용자 → 배포 → 권한 허용(“고급 → 안전하지 않음으로 이동”은 본인 스크립트라 괜찮습니다).</li>
         <li>나온 웹 앱 URL(…/exec)을 아래 칸에 붙여 넣고 연결을 누릅니다. 다른 기기는 이 기기에서 만든 “연결 코드”를 넣습니다.</li>
       </ol>

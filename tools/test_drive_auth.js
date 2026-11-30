@@ -356,5 +356,11 @@ let count=0;async function test(name,fn){await fn();count++;console.log('PASS '+
     await h.s.mdDriveRelayActivate(RELAY);assert.equal(JSON.parse(h.s.localStorage.getItem('maritime-drill:drive-relay:v1')).key,RKEY);
     assert.equal(h.s.localStorage.getItem('maritime-drill:drive-relay-pending:v1'),null,'pending key consumed');
   });
+  await test('v5.64: a relay project without the Drive API gets a Korean fix-it message',async()=>{
+    const h=harness();relayFetch(h);h.s.localStorage.setItem('maritime-drill:drive-relay:v1',JSON.stringify({url:RELAY,key:RKEY}));
+    await h.s.driveSyncRequestToken(false);
+    h.s.fetch=async()=>new Response(JSON.stringify({error:{message:'Google Drive API has not been used in project 123 before or it is disabled.'}}),{status:403});
+    await assert.rejects(h.s.driveSyncFetch('https://www.googleapis.com/drive/v3/files'),error=>/서비스 \+”에서 Drive API를 추가/.test(error.message)&&error.status===403);
+  });
   console.log(`drive-auth tests: PASS (${count} cases)`);
 })().catch(error=>{console.error(error);process.exitCode=1});

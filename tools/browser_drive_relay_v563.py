@@ -77,6 +77,8 @@ try:
         assert "const KEY = '" in script and 'ScriptApp.getOAuthToken()' in script
         assert manifest['oauthScopes'] == ['https://www.googleapis.com/auth/drive.appdata']
         assert manifest['webapp'] == {'executeAs': 'USER_DEPLOYING', 'access': 'ANYONE_ANONYMOUS'}
+        assert manifest['dependencies']['enabledAdvancedServices'][0]['serviceId'] == 'drive'
+        assert 'Drive API(v3)' in page.locator('#md-drive-relay').inner_text()
         assert page.evaluate('Math.max(0,document.documentElement.scrollWidth-innerWidth)') == 0
         page.screenshot(path=str(OUT / 'drive-relay-guide-mobile.png'), full_page=True)
         report['cases'].append('settings guide shows a per-device key in the script and an app-data-only manifest')
