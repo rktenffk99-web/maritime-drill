@@ -16,8 +16,8 @@ const out=P.html(q,raw);
 assert.ok(out.includes(`<span class="mdw" data-mdt="${name}">${name}</span>`),'term wrapped');
 assert.equal(out.replace(/<span class="mdw" data-mdt="[^"]*">([^<]*)<\/span>/g,'$1'),raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),'escaping unchanged');
 assert.deepEqual({...P.termLookup(q,name)},{name,definition:def});
-// Other questions, English and non-navigator grades stay plain.
-assert.equal(P.html({...q,'번호':999},`${name} <x>`),`${name} &lt;x&gt;`);
+// Other questions get no Korean-term spans (v5.62: English words may still get word spans).
+assert.ok(!P.html({...q,'번호':999},`${name} <x>`).includes('data-mdt'));
 assert.equal(P.html({...q,_short:'engi3'},`${name}`),name);
 assert.equal(P.termList({...q,'과목':'영어'}).length,0);
 // No definition names an answer marker or says 정답/오답.

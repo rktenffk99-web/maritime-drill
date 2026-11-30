@@ -175,6 +175,7 @@ node tools/test_english_context_v546.js
 node tools/test_english_word_popup_v547.js
 node tools/build_navi_term_glossary.js --check
 node tools/test_navi_term_popup_v555.js
+node tools/test_navi_term_popup_v562.js
 python tools/test_app_version.py
 python tools/test_pronunciation_dictionary.py
 node tools/test_pronunciation_display.js
