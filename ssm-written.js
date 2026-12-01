@@ -52,6 +52,28 @@
   }
   global.mdSsmPlaceLabel=placeLabel;
 
+  // v5.75: 선택과목(항해·기관·산업안전관리 중 1). 항해를 고르면 산업안전관리는 접고,
+  // 항해는 3급 항해사 기출의 '항해' 과목으로 공부한다. 이 기기에만 저장.
+  const ELECTIVE_KEY='md-ssm-elective-v575';
+  const ELECTIVES=['항해','산업안전관리'];
+  function elective(){
+    try{const v=localStorage.getItem(ELECTIVE_KEY);if(ELECTIVES.includes(v))return v}catch(error){}
+    return '항해';
+  }
+  function setElective(value){
+    if(!ELECTIVES.includes(value))return;
+    try{localStorage.setItem(ELECTIVE_KEY,value)}catch(error){}
+    renderHome();
+  }
+  async function openNavigation(){
+    if(typeof renderPastHome!=='function'){showToast('3급 항해사 기출을 열 수 없습니다.');return}
+    await renderPastHome('navi3');
+    const checks=[...document.querySelectorAll('.past-allyears-subj-check')];
+    if(checks.some(c=>c.value==='항해'))checks.forEach(c=>{c.checked=c.value==='항해'});
+  }
+  global.mdSsmSetElective=setElective;
+  global.mdSsmOpenNavigation=openNavigation;
+
   // ── 3급 필기 첫 화면: 모의시험 + 과목별 장 목록 ──
   function renderHome(){
     currentMode='past-menu';pastReturnView=null;
@@ -61,6 +83,9 @@
     const bySubject=new Map();
     exams.forEach(p=>p.questions.forEach(q=>{if(usable(p,q))bySubject.set(q['과목'],(bySubject.get(q['과목'])||0)+1)}));
     const subjects=SUBJECT_NAMES.filter(name=>bySubject.has(name));
+    const pick=elective();
+    const mockSubjects=subjects.filter(name=>name!=='산업안전관리'||pick==='산업안전관리');
+    const electiveBtn=name=>`<button type="button" class="btn ${pick===name?'btn-accent':'btn-outline'}" style="flex:1;margin:0;padding:10px;font-size:14px;font-weight:800;border-color:${gColor};${pick===name?`background:${gColor}`:`color:${gColor}`}" onclick="mdSsmSetElective('${name}')">${name}</button>`;
     const total=[...bySubject.values()].reduce((a,b)=>a+b,0);
     const chapterRows=subject=>list.filter(c=>c.subject===subject).map(c=>{
       const p=examOf(c.n),count=p?p.questions.length:0;
@@ -81,10 +106,10 @@
       ${typeof renderPastResumeCard==='function'?renderPastResumeCard(ID):''}
       <div class="card" style="border-left:3px solid ${gColor}">
         <div style="font-size:14px;font-weight:800;margin-bottom:4px">과목 선택 학습 · 모의시험</div>
-        <div style="font-size:11px;color:var(--textDim);margin-bottom:12px">실제 시험처럼 과목당 ${PAST_MOCK_PER_SUBJECT}문항 무작위 · 4지 택일 · 과목별 40점 이상, 평균 60점 이상 합격<br>3급 이상 항해사·기관사는 선택과목(산업안전관리 등) 면제</div>
+        <div style="font-size:11px;color:var(--textDim);margin-bottom:12px">실제 시험처럼 과목당 ${PAST_MOCK_PER_SUBJECT}문항 무작위 · 4지 택일 · 과목별 40점 이상, 평균 60점 이상 합격${pick==='항해'?'<br>선택과목 항해는 아래 버튼으로 3급 항해사 기출에서 공부합니다':''}</div>
         <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
-          ${subjects.map(name=>`<label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #E5E7EB;border-radius:8px;cursor:pointer;background:#fff">
-            <input type="checkbox" class="past-allyears-subj-check" value="${esc(name)}" ${name==='산업안전관리'?'':'checked'} style="width:18px;height:18px;accent-color:${gColor}">
+          ${mockSubjects.map(name=>`<label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #E5E7EB;border-radius:8px;cursor:pointer;background:#fff">
+            <input type="checkbox" class="past-allyears-subj-check" value="${esc(name)}" checked style="width:18px;height:18px;accent-color:${gColor}">
             <span style="flex:1;font-size:14px;font-weight:600">${esc(name)}</span>
             <span style="font-size:12px;color:var(--textDim)">${bySubject.get(name)}문</span></label>`).join('')}
         </div>
@@ -93,10 +118,20 @@
           <button class="btn btn-outline" style="width:100%;border-color:${gColor};color:${gColor};padding:14px;font-size:15px;font-weight:800" onclick="startPastAllYearsSession('study')">선택한 과목 전체 학습</button>
         </div>
       </div>
-      ${subjects.map(name=>`<div class="card">
+      <div class="card" style="border-left:3px solid ${gColor}">
+        <div style="font-size:14px;font-weight:800;margin-bottom:4px">선택과목</div>
+        <div style="font-size:11px;color:var(--textDim);margin-bottom:10px">항해·기관·산업안전관리 중 하나 · 3급 이상 항해사·기관사 면허가 있으면 면제</div>
+        <div style="display:flex;gap:8px;margin-bottom:${pick==='항해'?'10px':'0'}">${ELECTIVES.map(electiveBtn).join('')}</div>
+        ${pick==='항해'?`<button class="btn btn-outline" style="width:100%;margin:0;border-color:${gColor};color:${gColor};padding:12px;font-size:14px;font-weight:800" onclick="mdSsmOpenNavigation()">3급 항해사 기출 '항해' 과목 열기</button>`:''}
+      </div>
+      ${subjects.filter(name=>name!=='산업안전관리'||pick==='산업안전관리').map(name=>`<div class="card">
         <div style="font-size:14px;font-weight:800;margin-bottom:10px">${esc(name)} <span style="font-size:12px;font-weight:600;color:var(--textDim)">· 장별 학습</span></div>
         <div style="display:flex;flex-direction:column;gap:8px">${chapterRows(name)}</div>
       </div>`).join('')}
+      ${pick==='항해'&&subjects.includes('산업안전관리')?`<details class="card" style="background:#F8FAFC">
+        <summary style="font-size:13px;font-weight:700;color:#64748B;cursor:pointer">산업안전관리 (선택과목을 항해로 골라 접어 둠)</summary>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">${chapterRows('산업안전관리')}</div>
+      </details>`:''}
       <p style="font-size:11px;color:var(--textMuted);margin:4px 2px 24px">해설의 쪽수는 해양수산부 선박안전관리사 교재 기준입니다. 교재 발간 뒤 바뀐 법령은 현행 법령을 함께 확인하세요.</p>`;
     if(typeof window.scrollTo==='function')window.scrollTo(0,0);
   }

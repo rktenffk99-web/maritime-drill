@@ -66,6 +66,25 @@ try:
         assert has
         report['cases'].append('explanation terms resolve through the 3급 glossary')
         page.screenshot(path=str(OUT / 'ssm-summary-v574.png'), full_page=True)
+        # v5.75: 선택과목 — 기본 항해, 산업안전관리는 접고 모의시험에서 빠지며 항해는 3급 항해사 기출로.
+        page.evaluate("currentMode='past-menu'; mdSsmHome()")
+        page.wait_for_function("!!document.body.innerText.match(/선택과목/)")
+        checks = page.evaluate("[...document.querySelectorAll('.past-allyears-subj-check')].map(c=>c.value)")
+        assert '산업안전관리' not in checks and len(checks) == 4, checks
+        assert page.locator('#app details').count() == 1
+        report['cases'].append('elective 항해 (default): mock covers the 4 common subjects, 산업안전관리 folded away')
+        page.get_by_role('button', name="3급 항해사 기출 '항해' 과목 열기").click()
+        page.wait_for_function("pastSubjectId==='navi3'&&document.querySelectorAll('.past-allyears-subj-check').length>0")
+        picked = page.evaluate("[...document.querySelectorAll('.past-allyears-subj-check')].filter(c=>c.checked).map(c=>c.value)")
+        assert picked == ['항해'], picked
+        report['cases'].append("the 항해 button opens 3급 항해사 past exams with only 항해 checked")
+        page.evaluate("mdSsmHome()")
+        page.wait_for_function("!!document.body.innerText.match(/선택과목/)")
+        page.evaluate("mdSsmSetElective('산업안전관리')")
+        checks = page.evaluate("[...document.querySelectorAll('.past-allyears-subj-check')].map(c=>c.value)")
+        assert '산업안전관리' in checks and page.locator('#app details').count() == 0, checks
+        page.evaluate("mdSsmSetElective('항해')")
+        report['cases'].append('choosing 산업안전관리 brings it back into the mock and chapter list')
         assert not report['page_errors'], report['page_errors']
         browser.close()
     report['status'] = 'PASS'
