@@ -27,6 +27,8 @@
   // v5.55: navigator (non-English) questions — key terms from the question's own
   // explanation (용어 정리), shown on tap/hover like English words.
   function termList(q){
+    // v5.74: 선박안전관리사 3급 — one shared glossary for every question.
+    if(q&&String(q._short||q._gradeShort||'')==='ssm')return ssmTerms();
     const g=global.MDNaviTermGlossary;
     if(!g||!q||q['과목']==='영어')return [];
     const short=String(q._short||q._gradeShort||'');
@@ -64,17 +66,24 @@
     // Terms first (longest wins), then any English word outside a term.
     const re=new RegExp((list.length?list.map(([n])=>esc(n)).join('|')+'|':'')+WORD.source,'g');
     const termSet=new Set(list.map(([n])=>n));
+    // 3급 glossary: a Latin term glued to more letters (STC in STCW) is not that term.
+    const ssmQ=String(q&&(q._short||q._gradeShort)||'')==='ssm';
+    // 3급 screens can open straight into a question, so the dotted-underline style is added here too.
+    if(ssmQ&&list.length){try{ensureStyle()}catch(error){}}
     let out='',last=0;
     value.replace(re,(m,offset)=>{
       out+=H(value.slice(last,offset));
-      if(termSet.has(m))out+=`<span class="mdw" data-mdt="${H(m)}">${H(m)}</span>`;
+      const glued=ssmQ&&(/[A-Za-z]/.test(m[0])&&/[A-Za-z]/.test(value[offset-1]||'')||/[A-Za-z]/.test(m[m.length-1])&&/[A-Za-z]/.test(value[offset+m.length]||''));
+      if(termSet.has(m)&&!glued)out+=`<span class="mdw" data-mdt="${H(m)}">${H(m)}</span>`;
       else out+=words&&!STOP.has(normal(m))&&englishInKorean(m)?`<span class="mdw" data-mdw="${H(normal(m))}">${H(m)}</span>`:H(m);
       last=offset+m.length;return m;
     });
     return out+H(value.slice(last));
   }
+  function ssmTerms(){const s=global.MDSsmGlossary;return s&&s.terms||[];}
   function termLookup(q,name){
-    const hit=termList(q).find(([n])=>n===name);
+    // Spans outside a question (3급 chapter summaries, explanations) fall back to the 3급 glossary.
+    const hit=termList(q).find(([n])=>n===name)||ssmTerms().find(([n])=>n===name);
     return hit?{name:hit[0],definition:hit[1]}:null;
   }
   // Same escaping as escapeHtml in index.html; only adds word spans.
@@ -172,5 +181,5 @@
   if(global.document){
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();
   }
-  global.MDEnglishWordPopup={html,hint,lookup,lookupAny,englishInKorean,eligible,show,hide,termList,termLookup};
+  global.MDEnglishWordPopup={html,hint,lookup,lookupAny,englishInKorean,eligible,show,hide,termList,termLookup,ensureStyle};
 })(window);
