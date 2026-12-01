@@ -20,27 +20,84 @@
       if(!target[key]||String(meta.updatedAt||'')>String(target[key].updatedAt||''))target[key]={updatedAt:meta.updatedAt,deleted:true,fields:{},history:{}};
     }
   }
+  // v5.68: journal files are never changed after upload, yet every page load
+  // downloaded all of them one by one (about 1 s each; 70 files after two days,
+  // ~25 more per study day), heading for the 150-second sync limit. Remember
+  // them across page loads in IndexedDB and fetch only new ones, six at a time.
+  const DB_NAME='maritime-drill-drive-journal',STORE='files',PARALLEL=6;
+  let dbPromise=null,persistLoaded=null;
+  function openDb(){
+    if(dbPromise)return dbPromise;
+    dbPromise=new Promise(resolve=>{
+      try{
+        if(!global.indexedDB)return resolve(null);
+        const request=global.indexedDB.open(DB_NAME,1);
+        request.onupgradeneeded=()=>{try{request.result.createObjectStore(STORE)}catch(error){}};
+        request.onsuccess=()=>resolve(request.result);
+        request.onerror=()=>resolve(null);request.onblocked=()=>resolve(null);
+      }catch(error){resolve(null)}
+    });
+    return dbPromise;
+  }
+  function idb(mode,work){
+    return openDb().then(db=>db&&new Promise(resolve=>{
+      try{const tx=db.transaction(STORE,mode),result=work(tx.objectStore(STORE));
+        tx.oncomplete=()=>resolve(result);tx.onerror=tx.onabort=()=>resolve(null);}
+      catch(error){resolve(null)}
+    })).catch(()=>null);
+  }
+  function loadPersisted(){
+    if(!persistLoaded)persistLoaded=idb('readonly',store=>({keys:store.getAllKeys(),values:store.getAll()})).then(found=>{
+      if(!found)return;const keys=found.keys.result||[],values=found.values.result||[];
+      keys.forEach((id,i)=>{if(!cache.has(id))cache.set(id,values[i])});
+    });
+    return persistLoaded;
+  }
+  const persist=(id,payload)=>{idb('readwrite',store=>store.put(payload,id))};
+  const forget=ids=>{if(ids.length)idb('readwrite',store=>ids.forEach(id=>store.delete(id)))};
+  async function downloadNew(ids,version){
+    let next=0;
+    const worker=async()=>{
+      while(next<ids.length){const id=ids[next++];const payload=await originalDownload(id);check(version);cache.set(id,payload);persist(id,payload);}
+    };
+    await Promise.all(Array.from({length:Math.min(PARALLEL,ids.length)},worker));
+  }
+  function addPayload(items,removed,payload){
+    addDeletes(removed,payload.itemMeta);
+    for(const [key,raw] of Object.entries(payload.items||{})){
+      if(!key.startsWith(sessions.PREFIX))throw new Error('Drive 시험 파일에 다른 종류의 기록이 있습니다.');
+      add(items,key,raw);
+      for(const headId of Object.keys(JSON.parse(raw).heads))known.add(key+'|'+headId);
+    }
+  }
   async function discover(){
     const version=generation();
-    let pageToken='',items={},removed={};known.clear();
+    await loadPersisted();check(version);
+    let pageToken='',items={},removed={};known.clear();const listed=new Set();
     do{
-      const params=new URLSearchParams({spaces:'appDataFolder',pageSize:'100',q:"trashed = false and appProperties has { key='kind' and value='"+MARKER+"' }",fields:'nextPageToken,files(id,name)',...(pageToken?{pageToken}:{})});
+      const params=new URLSearchParams({spaces:'appDataFolder',pageSize:'1000',q:"trashed = false and appProperties has { key='kind' and value='"+MARKER+"' }",fields:'nextPageToken,files(id,name)',...(pageToken?{pageToken}:{})});
       const response=await driveSyncFetch('https://www.googleapis.com/drive/v3/files?'+params),data=await response.json();
       check(version);
-      for(const file of data.files||[]){
-        let payload=cache.get(file.id);
-        if(!payload){payload=await originalDownload(file.id);cache.set(file.id,payload);}
-        check(version);addDeletes(removed,payload.itemMeta);
-        for(const [key,raw] of Object.entries(payload.items||{})){
-          if(!key.startsWith(sessions.PREFIX))throw new Error('Drive 시험 파일에 다른 종류의 기록이 있습니다.');
-          add(items,key,raw);
-          for(const headId of Object.keys(JSON.parse(raw).heads))known.add(key+'|'+headId);
+      const files=data.files||[];files.forEach(file=>listed.add(file.id));
+      await downloadNew(files.map(file=>file.id).filter(id=>!cache.has(id)),version);
+      for(const file of files){
+        const payload=cache.get(file.id);
+        try{addPayload(items,removed,payload)}
+        catch(error){
+          // A damaged remembered copy is replaced by a fresh download once.
+          cache.delete(file.id);forget([file.id]);
+          const fresh=await originalDownload(file.id);check(version);
+          cache.set(file.id,fresh);persist(file.id,fresh);addPayload(items,removed,fresh);
         }
       }
+      check(version);
       pageToken=data.nextPageToken||'';
     }while(pageToken);
     for(const key of Object.keys(removed)){delete items[key];known.add(key+'|deleted');}
     check(version);discovered=items;deletions=removed;discoveryVersion=version;
+    // Files no longer on Drive (or from another account) need not be remembered.
+    const stale=[...cache.keys()].filter(id=>!listed.has(id));
+    stale.forEach(id=>cache.delete(id));forget(stale);
   }
   async function post(identity,bodyPayload,version){
     check(version);if(known.has(identity))return;
@@ -49,7 +106,7 @@
     const body=['--'+boundary,'Content-Type: application/json; charset=UTF-8','',JSON.stringify(metadata),'--'+boundary,'Content-Type: application/json; charset=UTF-8','',JSON.stringify(bodyPayload),'--'+boundary+'--',''].join('\r\n');
     const response=await driveSyncFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});
     const file=await response.json();if(!file.id)throw new Error('Drive 시험 파일 저장 실패');
-    check(version);cache.set(file.id,bodyPayload);known.add(identity);
+    check(version);cache.set(file.id,bodyPayload);persist(file.id,bodyPayload);known.add(identity);
   }
   async function publish(payload){
     const version=generation(),removed={};addDeletes(removed,payload.itemMeta);
