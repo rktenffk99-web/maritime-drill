@@ -134,3 +134,79 @@
   };
   api.migrateLocal();
 })(window);
+
+// v5.67: Drive transport compression. A full sync file was ~7.5 MB of JSON
+// (mostly per-field change times) and every request has a 20-second limit, so
+// slow connections timed out. The same JSON compresses about 15x with gzip.
+// Files are written gzip-compressed and read either way (older plain JSON files
+// and devices without CompressionStream keep working).
+(function(global){
+  'use strict';
+  if(typeof driveSyncFetch!=='function'||typeof driveSyncDownloadPayload!=='function')return;
+  const canGzip=()=>typeof global.CompressionStream==='function'&&typeof global.DecompressionStream==='function'
+    &&typeof global.Blob==='function'&&typeof global.Response==='function';
+  async function gzipText(text){
+    const stream=new global.Blob([text]).stream().pipeThrough(new global.CompressionStream('gzip'));
+    return new Uint8Array(await new global.Response(stream).arrayBuffer());
+  }
+  async function gunzipText(bytes){
+    if(typeof global.DecompressionStream!=='function')throw new Error('이 브라우저는 압축된 동기화 파일을 읽지 못합니다. 브라우저를 최신 버전으로 업데이트하세요.');
+    const stream=new global.Blob([bytes]).stream().pipeThrough(new global.DecompressionStream('gzip'));
+    return await new global.Response(stream).text();
+  }
+  const isGzip=bytes=>bytes.length>=2&&bytes[0]===0x1f&&bytes[1]===0x8b;
+  async function readText(response){
+    if(!response||typeof response.arrayBuffer!=='function')return await response.text();
+    const bytes=new Uint8Array(await response.arrayBuffer());
+    return isGzip(bytes)?await gunzipText(bytes):new global.TextDecoder().decode(bytes);
+  }
+  async function encode(payload){
+    const text=JSON.stringify(payload);
+    if(!canGzip())return {body:text,type:'application/json;charset=UTF-8',bytes:text.length};
+    const body=await gzipText(text);
+    return {body,type:'application/gzip',bytes:body.length};
+  }
+  // Multipart create with a binary second part.
+  function multipart(metadata,encoded){
+    let boundary;
+    do{boundary='md_drive_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2)}
+    while(metadata.includes(boundary)||typeof encoded.body==='string'&&encoded.body.includes(boundary));
+    const head='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+metadata+'\r\n--'+boundary+'\r\nContent-Type: '+encoded.type+'\r\n\r\n';
+    const tail='\r\n--'+boundary+'--\r\n';
+    const body=typeof encoded.body==='string'?head+encoded.body+tail:new global.Blob([head,encoded.body,tail]);
+    return {body,type:'multipart/related; boundary='+boundary};
+  }
+  global.__mdDriveTransport={encode,readText,multipart,isGzip};
+  driveSyncDownloadPayload=async function(fileId){
+    const res=await driveSyncFetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(fileId)+'?alt=media');
+    const raw=await readText(res);
+    if(raw.length===0){
+      const error=new Error('Drive의 동기화 파일이 비어 있습니다.');
+      error.mdEmptyDriveFile=true;
+      throw error;
+    }
+    const payload=JSON.parse(raw);
+    if(!payload||payload.app!=='Maritime Drill'||!payload.items||typeof payload.items!=='object'||Array.isArray(payload.items)){
+      throw new Error('Drive의 동기화 파일 형식이 올바르지 않습니다.');
+    }
+    return payload;
+  };
+  driveSyncCreateRemote=async function(payload){
+    // Metadata and contents in one request: a failed upload cannot leave a named empty file.
+    const metadata=JSON.stringify({name:DRIVE_SYNC_FILE,parents:['appDataFolder'],mimeType:'application/json'});
+    const request=multipart(metadata,await encode(payload));
+    const res=await driveSyncFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime',{
+      method:'POST',headers:{'Content-Type':request.type},body:request.body
+    });
+    const meta=await res.json();
+    if(!meta.id)throw new Error('Drive 동기화 파일을 만들지 못했습니다.');
+    return meta.id;
+  };
+  driveSyncUploadRemote=async function(fileId,payload){
+    const encoded=await encode(payload);
+    const res=await driveSyncFetch('https://www.googleapis.com/upload/drive/v3/files/'+encodeURIComponent(fileId)+'?uploadType=media&fields=id,modifiedTime',{
+      method:'PATCH',headers:{'Content-Type':encoded.type},body:encoded.body
+    });
+    return await res.json();
+  };
+})(window);
