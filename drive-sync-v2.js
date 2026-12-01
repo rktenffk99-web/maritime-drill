@@ -939,7 +939,7 @@
         mdSyncStage('시작');
         let timer;
         const limit=new Promise((_,reject)=>{timer=mdSyncLater(()=>reject(new Error(
-          `동기화가 ${Math.round(MD_SYNC_RUN_LIMIT_MS/1000)}초 안에 끝나지 않아 중단했습니다(단계: ${window.__mdDriveSyncStage||'알 수 없음'}). 지금 동기화를 다시 눌러주세요.`)),MD_SYNC_RUN_LIMIT_MS)});
+          `동기화가 ${Math.round(MD_SYNC_RUN_LIMIT_MS/1000)}초 안에 끝나지 않아 중단했습니다(단계: ${window.__mdDriveSyncStage||'알 수 없음'}). 잠시 후 자동으로 다시 시도합니다.`)),MD_SYNC_RUN_LIMIT_MS)});
         try{await Promise.race([run(),limit])}
         finally{mdSyncCancel(timer);window.__mdDriveSyncLastRunMs=Date.now()-started}
       };

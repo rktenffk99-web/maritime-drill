@@ -94,12 +94,9 @@
     return out+H(value.slice(last));
   }
   const hoverDevice=()=>!!(global.matchMedia&&global.matchMedia('(hover:hover) and (pointer:fine)').matches);
-  function hint(q){
-    if(!eligible(q))return '';
-    const how=hoverDevice()?'단어에 마우스를 올리면':'단어를 누르면';
-    const pick=hoverDevice()?'':' 보기를 고를 때는 ㉮㉯㉰㉱ 기호나 빈 곳을 누르세요.';
-    return `<div data-mdw-hint style="font-size:12px;color:#0369A1;margin:-6px 0 12px">${how} 뜻이 나옵니다.${pick}</div>`;
-  }
+  // v5.66: the dotted words speak for themselves; no instruction line above the choices.
+  function hint(){return ''}
+
   // Popup state. Spans carry only the word; the question is the one most
   // recently rendered through html().
   let currentQ=null,box=null,anchor=null,hoverTimer=null;

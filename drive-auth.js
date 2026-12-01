@@ -41,6 +41,10 @@
   // Local answers still persist synchronously; only their Drive transfer is debounced.
   const REMOTE_CHECK_MS=120000,EDIT_DEBOUNCE_MS=4500,EDIT_MAX_WAIT_MS=45000;
   const RETRY_BASE_MS=30000,RETRY_MAX_MS=300000;
+  // v5.66: a full sync moves several MB and merges on the main thread. While a
+  // learner is answering, send changes at most every few minutes and skip the
+  // periodic remote check; sync at once when they leave the study screen or the tab.
+  const STUDY_SYNC_MS=3*60*1000;let wasStudying=false;
   let nextCheckAt=0,retryAfter=0,failures=0,editTimer=null,editPending=false,editBurstStartedAt=0,activeAutoKind=null,lastAutoAt=0;
   function authState(){
     const codec=window.__mdDriveStateCodec;
@@ -358,7 +362,9 @@
     // v5.48: also warn when answers are stuck locally because syncing keeps failing.
     const relay=!!relayConfig();
     // With the relay a missing token is fetched silently; warn only when that fails.
-    const needed=enabled&&navigator.onLine&&(relay?(!hasToken&&!!relayError&&!relayPromise)||pending&&!!driveSyncLastError:!hasToken||pending&&!!driveSyncLastError);
+    // v5.66: no banner while studying, and none with the relay: it reconnects and
+    // retries by itself; the home status line shows any problem.
+    const needed=enabled&&navigator.onLine&&!relay&&!studyActive()&&(!hasToken||pending&&!!driveSyncLastError);
     if(!needed){if(banner)banner.remove();return}
     if(!banner){
       banner=document.createElement('div');banner.id='md-drive-auth-banner';
@@ -480,7 +486,10 @@
     refreshBanner();
   };
   function canAutoSync(){
-    return document.visibilityState==='visible'&&authState().enabled&&(driveSyncHasToken()||!!relayConfig())&&navigator.onLine;
+    return document.visibilityState==='visible'&&canBackgroundSync();
+  }
+  function canBackgroundSync(){
+    return authState().enabled&&(driveSyncHasToken()||!!relayConfig())&&navigator.onLine;
   }
   // v5.48: Google tokens last about an hour and cannot be renewed in the
   // background (the Google window needs a click). Renew on an ordinary click
@@ -521,6 +530,8 @@
       return;
     }
     if(Date.now()<retryAfter)return; // Failed requests respect retry backoff.
+    const wait=studyActive()?lastAutoAt+STUDY_SYNC_MS-Date.now():0;
+    if(wait>0){editTimer=setTimeout(flushLocalChange,wait);return}
     startAutoSync(true);
   }
   function scheduleLocalChange(){
@@ -529,7 +540,8 @@
     if(editTimer!==null)clearTimeout(editTimer);
     // Continuous rapid answers must still reach Drive at least once per burst window.
     const remaining=Math.max(0,EDIT_MAX_WAIT_MS-(Date.now()-editBurstStartedAt));
-    editTimer=setTimeout(flushLocalChange,Math.min(EDIT_DEBOUNCE_MS,remaining));
+    const studyWait=studyActive()?Math.max(0,lastAutoAt+STUDY_SYNC_MS-Date.now()):0;
+    editTimer=setTimeout(flushLocalChange,Math.max(studyWait,Math.min(EDIT_DEBOUNCE_MS,remaining)));
     driveSyncRefreshPanel();
   }
   // Called only after a durable local metadata write, not on remote application.
@@ -556,9 +568,10 @@
     driveSyncRefreshPanel();
     if(editPending&&editTimer===null&&!driveSyncLastError)scheduleLocalChange();
   }
-  function startAutoSync(force=false){
-    if(!canAutoSync()||driveSyncBusy||Date.now()<retryAfter)return;
+  function startAutoSync(force=false,background=false){
+    if(!(background?canBackgroundSync():canAutoSync())||driveSyncBusy||Date.now()<retryAfter)return;
     if(!force&&!editPending&&Date.now()<nextCheckAt)return;
+    if(!force&&studyActive()&&(!editPending||Date.now()-lastAutoAt<STUDY_SYNC_MS))return;
     const kind=force||editPending?'change':'check';
     editPending=false;editBurstStartedAt=0;activeAutoKind=kind;lastAutoAt=Date.now();
     nextCheckAt=lastAutoAt+REMOTE_CHECK_MS;
@@ -582,9 +595,21 @@
   }
   function tick(){
     refreshRelayAhead();
+    const studying=studyActive();
+    // Leaving the study screen sends what was answered and picks up other devices.
+    if(wasStudying&&!studying){nextCheckAt=0;if(editPending&&editTimer!==null){clearTimeout(editTimer);editTimer=null}}
+    wasStudying=studying;
     driveSyncRefreshPanel();
-    if(window.__mdDriveSyncDeferred&&!studyActive())nextCheckAt=0;
+    if(window.__mdDriveSyncDeferred&&!studying)nextCheckAt=0;
     startAutoSync();
+  }
+  // Switching apps or closing the tab: send pending answers now (the browser may
+  // still finish the request in the background; otherwise the next visit does).
+  function flushOnLeave(){
+    if(!editPending&&!unsynced())return;
+    if(editTimer!==null){clearTimeout(editTimer);editTimer=null}
+    if(!editPending)editPending=true;
+    startAutoSync(true,true);
   }
   function wake(){
     // A tab restored after some time should promptly check edits from other devices.
@@ -613,7 +638,8 @@
     document.addEventListener('click',renewOnClick,true);
     document.addEventListener('keydown',renewOnClick,true);
     window.addEventListener('beforeunload',warnBeforeLeaving);
-    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake();else flushOnLeave()});
+    window.addEventListener('pagehide',flushOnLeave);
     tick();
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
