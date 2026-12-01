@@ -71,7 +71,7 @@ def audit_banks(browser):
     try:
         page = open_page(context, first_run=True)
         licenses = page.evaluate('Object.keys(PAST_GRADE_MAP)')
-        assert len(licenses) == 13, licenses
+        assert len(licenses) == 14, licenses  # v5.69: + safety3 (3급 필기)
         for subject in licenses:
             result = page.evaluate('''async subject => {
                 const exams = await ensurePastDataForSubject(subject);
@@ -87,7 +87,7 @@ def audit_banks(browser):
         report['explanation_years'] = years
         report['exam_count'] = sum(row['exams'] for row in report['licenses'])
         report['question_count'] = sum(row['questions'] for row in report['licenses'])
-        report['cases'].append('all 13 license banks and every declared explanation year load without missing files')
+        report['cases'].append('all 14 license banks and every declared explanation year load without missing files')
     finally:
         context.close()
 
