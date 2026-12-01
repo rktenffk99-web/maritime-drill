@@ -163,6 +163,7 @@ node tools/test_mock_sampling_v522.js
 node tools/test_metrics_v522.js
 node tools/test_drive_recovery_v522.js
 node tools/test_drive_state_codec_v522.js
+node tools/test_drive_transport_v567.js
 node tools/test_progress_storage_v522.js
 
 # English lexical coverage must survive all legacy rebuild generators.

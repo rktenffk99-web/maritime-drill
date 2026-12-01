@@ -4,6 +4,7 @@ from email import policy
 from email.parser import BytesParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import gzip
 import json
 import os
 import threading
@@ -20,6 +21,8 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 origin = f'http://127.0.0.1:{server.server_port}'
 report = {'cases': [], 'page_errors': [], 'google_login_tested': False}
 remote = None
+remote_raw = None  # bytes exactly as uploaded (Drive stores them as-is)
+uploads = []  # v5.67: whether each upload was gzip
 network_calls = []
 gis = """
 window.__oauthRequests=[];window.__revocations=0;
@@ -33,7 +36,7 @@ window.google={accounts:{oauth2:{
 }}};
 """
 def route_request(route):
-    global remote
+    global remote, remote_raw
     req = route.request
     if req.url.startswith(origin):
         route.continue_()
@@ -41,23 +44,29 @@ def route_request(route):
         route.fulfill(content_type='application/javascript', body=gis)
     elif req.url.startswith('https://www.googleapis.com/'):
         network_calls.append(req.method)
+        def decode(raw):
+            uploads.append(raw[:2] == b'\x1f\x8b')
+            return json.loads(gzip.decompress(raw) if raw[:2] == b'\x1f\x8b' else raw)
         if req.method == 'PATCH':
-            remote = req.post_data_json
+            remote_raw = req.post_data_buffer
+            remote = decode(remote_raw)
             data = {'id': 'test-file', 'modifiedTime': remote['updatedAt']}
         elif req.method == 'POST':
             # Google Drive atomically creates metadata and contents in one MIME request.
             assert 'uploadType=multipart' in req.url
             mime = BytesParser(policy=policy.default).parsebytes(
                 ('Content-Type: '+req.headers['content-type']+'\r\nMIME-Version: 1.0\r\n\r\n').encode('ascii')
-                + req.post_data.encode('utf-8'))
+                + req.post_data_buffer)
             parts = list(mime.iter_parts())
             assert len(parts) == 2
             metadata = json.loads(parts[0].get_payload(decode=True))
             assert metadata['parents'] == ['appDataFolder']
-            remote = json.loads(parts[1].get_payload(decode=True))
+            remote_raw = parts[1].get_payload(decode=True)
+            remote = decode(remote_raw)
             data = {'id': 'test-file', 'modifiedTime': remote['updatedAt']}
         elif 'alt=media' in req.url:
-            data = remote
+            route.fulfill(content_type='application/octet-stream', body=remote_raw)
+            return
         else:
             data = {'files': [{'id': 'test-file', 'name': 'maritime-drill-progress.json', 'modifiedTime': remote['updatedAt']}] if remote else []}
         route.fulfill(content_type='application/json', body=json.dumps(data))
@@ -148,6 +157,8 @@ try:
         assert page.evaluate('__revocations') == 0
         assert page.evaluate("localStorage.getItem('md_auth_test_progress')") == '{"q1":"keep"}'
         report['cases'].append('disconnect propagates between tabs without deleting learning records or revoking another device')
+        assert uploads and all(uploads), uploads
+        report['cases'].append(f'v5.67: all {len(uploads)} sync uploads were gzip-compressed and read back from the stored bytes')
         assert not report['page_errors'], report['page_errors']
         browser.close()
         report['status'] = 'PASS'

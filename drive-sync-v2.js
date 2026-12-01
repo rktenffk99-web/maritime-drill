@@ -769,17 +769,24 @@
       mdSyncCheckConnection(connectionVersion);
       if(mdSyncContentSignature(previous.items,previous.itemMeta)===mdSyncContentSignature(payload.items,payload.itemMeta))return;
       // Only this device can write this file. A Web Lock serializes its tabs.
+      // v5.67: gzip when the transport is available (see drive-state-codec.js).
+      const transport=window.__mdDriveTransport;
+      const encoded=transport?await transport.encode(payload):{body:JSON.stringify(payload),type:'application/json;charset=UTF-8'};
       await driveSyncFetch('https://www.googleapis.com/upload/drive/v3/files/'+encodeURIComponent(own.id)+'?uploadType=media&fields=id',{
-        method:'PATCH',headers:{'Content-Type':'application/json;charset=UTF-8'},body:JSON.stringify(payload)
+        method:'PATCH',headers:{'Content-Type':encoded.type},body:encoded.body
       });
     }else{
       const metadata={name:'maritime-drill-device-'+deviceId+'.json',parents:['appDataFolder'],mimeType:'application/json',appProperties:{kind:protocol.kind,deviceId}};
-      const content=JSON.stringify(payload);let boundary;
-      do{boundary='md_device_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2)}while(content.includes(boundary));
-      const body=['--'+boundary,'Content-Type: application/json; charset=UTF-8','',JSON.stringify(metadata),
-        '--'+boundary,'Content-Type: application/json; charset=UTF-8','',content,'--'+boundary+'--',''].join('\r\n');
+      const transport=window.__mdDriveTransport;let request;
+      if(transport)request=transport.multipart(JSON.stringify(metadata),await transport.encode(payload));
+      else{
+        const content=JSON.stringify(payload);let boundary;
+        do{boundary='md_device_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2)}while(content.includes(boundary));
+        request={type:'multipart/related; boundary='+boundary,body:['--'+boundary,'Content-Type: application/json; charset=UTF-8','',JSON.stringify(metadata),
+          '--'+boundary,'Content-Type: application/json; charset=UTF-8','',content,'--'+boundary+'--',''].join('\r\n')};
+      }
       const response=await driveSyncFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{
-        method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body
+        method:'POST',headers:{'Content-Type':request.type},body:request.body
       });
       const created=await response.json();if(!created.id)throw new Error('기기별 Drive 기록 저장에 실패했습니다.');
     }
