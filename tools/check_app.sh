@@ -97,6 +97,7 @@ node tools/test_homework_rotation_v535.js
 node tools/test_exam_start_guard_v535.js
 node tools/test_drive_audit_v533.js
 node tools/test_drive_exam_journal.js
+node tools/test_journal_cache_v568.js
 node tools/test_drive_journal_recovery_v532.js
 node tools/test_navi2_reviewed.js
 node tools/test_balanced_mock.js
