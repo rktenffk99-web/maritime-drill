@@ -213,3 +213,8 @@ try:
 finally:
     (OUT/'balanced-mock.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
     print(json.dumps(report,ensure_ascii=False,indent=2));server.shutdown()
+
+# v5.69: 선박안전관리사 3급 필기 checks run in the same CI job (no workflow change).
+import runpy as _runpy
+from pathlib import Path as _Path
+_runpy.run_path(str(_Path(__file__).with_name("browser_ssm_written_v569.py")), run_name="__main__")
