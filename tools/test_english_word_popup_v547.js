@@ -19,7 +19,8 @@ assert.equal(P.html({...q,_short:'engi3','과목':'기관1'},'port <x>'),'port &
 assert.equal(P.html({...q,'과목':'항해'},'port <x>'),'<span class="mdw" data-mdw="port">port</span> &lt;x&gt;');
 assert.equal(P.lookupAny({...q,'과목':'항해'},'port').context,'');
 assert.equal(P.hint({...q,'과목':'항해'}),'');
-assert.match(P.hint(q),/단어를 누르면 뜻이 나옵니다/);
+// v5.66: no instruction line above the choices (the learner asked to remove it).
+assert.equal(P.hint(q),'');
 // Every English question in coverage renders at least one tappable word in its stem.
 const cov=JSON.parse(fs.readFileSync('english-study/coverage.json','utf8'));
 let words=0;

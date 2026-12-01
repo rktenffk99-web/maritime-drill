@@ -362,5 +362,46 @@ let count=0;async function test(name,fn){await fn();count++;console.log('PASS '+
     h.s.fetch=async()=>new Response(JSON.stringify({error:{message:'Google Drive API has not been used in project 123 before or it is disabled.'}}),{status:403});
     await assert.rejects(h.s.driveSyncFetch('https://www.googleapis.com/drive/v3/files'),error=>/서비스 \+”에서 Drive API를 추가/.test(error.message)&&error.status===403);
   });
+  await test('v5.66: no reconnect banner while studying or with the relay; it returns on the home screen',async()=>{
+    const bodyKids=[];const body={prepend(el){bodyKids.push(el)}};
+    const mk=()=>{const el={id:'',style:{cssText:''},children:[],textContent:'',disabled:false,setAttribute(){},append(...k){el.children.push(...k)},
+      querySelector(sel){return el.children.find(c=>c.tag===sel)},remove(){bodyKids.splice(bodyKids.indexOf(el),1)}};return el};
+    const h=harness();h.enable();h.save();
+    h.s.document.body=body;h.s.document.createElement=tag=>Object.assign(mk(),{tag});
+    h.s.document.getElementById=id=>id==='md-drive-auth-banner'?bodyKids.find(e=>e.id===id)||null:null;
+    h.emit('DOMContentLoaded');await Promise.resolve();
+    h.advance(3600000);h.run("currentMode='past'");h.poll();
+    assert.equal(bodyKids.length,0,'studying: no banner even though the connection expired');
+    h.run("currentMode='home'");h.poll();
+    assert.equal(bodyKids.length,1,'home screen: the Google reconnect banner is back');
+    h.s.localStorage.setItem('maritime-drill:drive-relay:v1',JSON.stringify({url:RELAY,key:RKEY}));h.poll();
+    assert.equal(bodyKids.length,0,'relay: never a banner, it reconnects by itself');
+  });
+  await test('v5.66: while studying, answers go to Drive at most every 3 minutes and leaving sends them at once',async()=>{
+    const h=harness();h.enable();h.save();h.emit('DOMContentLoaded');await Promise.resolve();
+    const base=h.counts.syncs;h.run("currentMode='past'");
+    h.advance(4*60000);h.poll();await Promise.resolve();
+    assert.equal(h.counts.syncs,base,'no periodic remote check while studying');
+    h.s.__mdDriveLocalChanged();
+    let t=[...h.timers.values()].pop();t.fn();await Promise.resolve();
+    assert.equal(h.counts.syncs,base+1,'the first answer after a quiet spell still syncs');
+    for(let i=0;i<10;i++){h.advance(6000);h.s.__mdDriveLocalChanged();h.poll();}
+    for(const timer of [...h.timers.values()])if(timer.ms<=4500)timer.fn();
+    await Promise.resolve();
+    assert.equal(h.counts.syncs,base+1,'no upload and no remote check inside the 3-minute study window');
+    assert.match(h.s.driveSyncPanelStatus().label,/Drive 전송 대기/);
+    h.advance(3*60000);h.poll();await Promise.resolve();
+    assert.equal(h.counts.syncs,base+2,'after 3 minutes the batch is sent');
+    h.s.__mdDriveLocalChanged();h.advance(10000);h.run("currentMode='past-result'");h.poll();await Promise.resolve();
+    assert.equal(h.counts.syncs,base+3,'leaving the study screen sends the rest at once');
+  });
+  await test('v5.66: switching away from the tab sends pending answers right away',async()=>{
+    const h=harness();h.enable();h.save();h.emit('DOMContentLoaded');await Promise.resolve();
+    const base=h.counts.syncs;h.run("currentMode='past'");
+    h.advance(20000);h.s.__mdDriveLocalChanged();
+    assert.equal(h.counts.syncs,base,'inside the study window the answer waits');
+    h.s.document.visibilityState='hidden';h.emit('visibilitychange');await Promise.resolve();
+    assert.equal(h.counts.syncs,base+1,'hidden tab: sent right away');
+  });
   console.log(`drive-auth tests: PASS (${count} cases)`);
 })().catch(error=>{console.error(error);process.exitCode=1});
