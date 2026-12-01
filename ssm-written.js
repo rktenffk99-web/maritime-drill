@@ -101,22 +101,81 @@
     if(typeof window.scrollTo==='function')window.scrollTo(0,0);
   }
 
+  // v5.74: 핵심 정리 — '꼭 외울 것'과 '한 번 읽어 둘 것'으로 나누고, 수치·핵심어는 형광펜,
+  // 어려운 용어는 점선 밑줄(누르거나 마우스를 올리면 풀이).
+  const escRe=value=>value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  let termPattern=null;
+  function termRegex(){
+    const terms=(global.MDSsmGlossary&&global.MDSsmGlossary.terms)||[];
+    if(!terms.length)return null;
+    if(!termPattern||termPattern.size!==terms.length){
+      termPattern={size:terms.length,re:new RegExp(terms.map(t=>t[0]).sort((a,b)=>b.length-a.length).map(escRe).join('|'),'g')};
+    }
+    return termPattern.re;
+  }
+  function withTerms(text,seen){
+    const re=termRegex();if(!re)return esc(text);
+    let out='',last=0;
+    text.replace(re,(m,offset)=>{
+      out+=esc(text.slice(last,offset));
+      // A Latin term inside a longer word (STC in STCW, SMC in SMCP) stays plain text.
+      const glued=/[A-Za-z]/.test(m[0])&&/[A-Za-z]/.test(text[offset-1]||'')||/[A-Za-z]/.test(m[m.length-1])&&/[A-Za-z]/.test(text[offset+m.length]||'');
+      if(glued||seen.has(m))out+=esc(m);
+      else{out+=`<span class="mdw" data-mdt="${esc(m)}">${esc(m)}</span>`;seen.add(m);}
+      last=offset+m.length;return m;
+    });
+    return out+esc(text.slice(last));
+  }
+  const richLine=(text,seen)=>String(text).split('**').map((part,i)=>i%2?`<b class="ssm-hl">${withTerms(part,seen)}</b>`:withTerms(part,seen)).join('');
+  function ensureSummaryStyle(){
+    if(global.MDEnglishWordPopup&&global.MDEnglishWordPopup.ensureStyle)global.MDEnglishWordPopup.ensureStyle();
+    if(document.getElementById('ssm-sum-style'))return;
+    const st=document.createElement('style');st.id='ssm-sum-style';
+    st.textContent='.ssm-sec{font-size:13px;font-weight:800;letter-spacing:.02em;margin:0 0 4px}'+
+      '.ssm-item{display:flex;gap:12px;padding:14px 0;border-top:1px solid #EEF2F7}.ssm-item:first-of-type{border-top:0}'+
+      '.ssm-num{flex:none;width:24px;height:24px;border-radius:50%;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;margin-top:1px}'+
+      '.ssm-h{font-weight:800;font-size:16px;line-height:1.45;margin-bottom:6px;color:var(--text)}'+
+      '.ssm-pg{font-size:11px;font-weight:600;color:var(--textMuted);margin-left:6px;white-space:nowrap}'+
+      '.ssm-item{word-break:keep-all;overflow-wrap:anywhere}.ssm-t{list-style:none;margin:0;padding:0}.ssm-t li{position:relative;padding-left:13px;font-size:15px;line-height:1.65;margin:2px 0;color:var(--text)}'+
+      '.ssm-t li:before{content:"";position:absolute;left:1px;top:.72em;width:5px;height:5px;border-radius:50%;background:#94A3B8}'+
+      '.ssm-hl{font-weight:800;background:linear-gradient(transparent 58%,#FDE68A 58%);padding:0 1px}'+
+      '.ssm-more .ssm-h{font-size:15px;font-weight:700}.ssm-more .ssm-t li{font-size:14px;color:#334155}';
+    document.head.appendChild(st);
+  }
+  function itemHtml(item,i,seen,gColor,numbered){
+    return `<div class="ssm-item">${numbered?`<div class="ssm-num" style="background:${gColor}">${i+1}</div>`:''}
+      <div style="min-width:0;flex:1"><div class="ssm-h">${richLine(item.h,seen)}${item.p?`<span class="ssm-pg">${esc(item.p)}쪽</span>`:''}</div>
+      <ul class="ssm-t">${(item.t||[]).map(line=>`<li>${richLine(line,seen)}</li>`).join('')}</ul></div></div>`;
+  }
+
   function renderSummary(n){
     const c=chapterOf(n);if(!c){renderHome();return}
     currentMode='past-menu';
     const gColor=color();
+    ensureSummaryStyle();
+    const seen=new Set();
+    const body=c.core?`
+      <div class="card" style="border-top:3px solid ${gColor};padding-bottom:6px">
+        <div class="ssm-sec" style="color:${gColor}">꼭 외울 것</div>
+        ${c.core.map((item,i)=>itemHtml(item,i,seen,gColor,true)).join('')}
+      </div>
+      ${(c.more||[]).length?`<div class="card ssm-more" style="background:#F8FAFC;padding-bottom:6px">
+        <div class="ssm-sec" style="color:#64748B">한 번 읽어 둘 것</div>
+        ${c.more.map((item,i)=>itemHtml(item,i,seen,gColor,false)).join('')}
+      </div>`:''}`:`
+      <div class="card" style="border-left:3px solid ${gColor}">
+        <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.7">
+          ${(c.summary||[]).map(line=>`<li>${withTerms(line,seen)}</li>`).join('')}
+        </ul>
+      </div>`;
     app.innerHTML=`
       <div style="padding-top:24px;margin-bottom:16px">
         <button type="button" class="text-nav" onclick="mdSsmHome()">${icon('arrowLeft',14)} 3급 필기로</button>
         <div style="font-size:12px;color:var(--textDim);font-weight:700">${esc(c.subject)} · ${esc(c.label)}</div>
         <h1 style="font-size:21px;font-weight:800;margin:2px 0 4px 0;color:${gColor}">${esc(c.title)}</h1>
-        <p style="font-size:12px;color:var(--textDim)">핵심 정리 · 교재 ${esc(c.pages)}쪽</p>
+        <p style="font-size:12px;color:var(--textDim)">핵심 정리 · 교재 ${esc(c.pages)}쪽${seen.size?' · 점선 밑줄 용어는 누르면 풀이가 나옵니다':''}</p>
       </div>
-      <div class="card" style="border-left:3px solid ${gColor}">
-        <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.7">
-          ${(c.summary||[]).map(line=>`<li>${esc(line)}</li>`).join('')}
-        </ul>
-      </div>
+      ${body}
       <button class="btn btn-accent" style="width:100%;border-color:${gColor};background:${gColor};padding:14px;font-size:15px;font-weight:800;margin-bottom:24px" onclick="mdSsmStartChapter(${c.n},'study')">이 장 문제 풀기</button>`;
     if(typeof window.scrollTo==='function')window.scrollTo(0,0);
   }

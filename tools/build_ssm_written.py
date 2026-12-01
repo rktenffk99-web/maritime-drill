@@ -11,6 +11,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'data' / 'ssm-written'
+GLOSSARY = ROOT / 'data' / 'ssm-glossary.json'
 OUT = ROOT / 'ssm-written-data.js'
 YEAR, SHORT = 2026, 'ssm'
 SUBJECTS = ['선박관계법규', '해사안전관리론', '해사안전경영론', '선박자원관리론', '산업안전관리']
@@ -26,12 +27,15 @@ def load():
     for path in sorted(SRC.glob('*.json')):
         data = json.loads(path.read_text(encoding='utf-8'))
         where = path.name
-        for key in ('n', 'subject', 'label', 'title', 'pages', 'summary', 'questions'):
+        for key in ('n', 'subject', 'label', 'title', 'pages', 'questions'):
             if key not in data:
                 problems.append(f'{where}: {key} 없음')
+        if 'core' not in data and 'summary' not in data:
+            problems.append(f'{where}: core(꼭 외울 것) 없음')
+        lo, hi = page_range(str(data.get('pages', '')))
+        problems += check_points(data, where, lo, hi)
         if data.get('subject') not in SUBJECTS:
             problems.append(f'{where}: 과목 이름 {data.get("subject")!r}')
-        lo, hi = page_range(str(data.get('pages', '')))
         seen = set()
         for i, q in enumerate(data.get('questions', []), 1):
             tag = f'{where} Q{i}'
@@ -59,6 +63,68 @@ def load():
     return chapters, problems
 
 
+def check_points(data, where, lo, hi):
+    """v5.74: 핵심 정리는 '꼭 외울 것'(core)과 '한 번 읽어 둘 것'(more)으로 나누고, 한 줄은 짧게."""
+    problems = []
+    if 'core' not in data:
+        return problems
+    if not 3 <= len(data['core']) <= 6:
+        problems.append(f'{where}: 꼭 외울 것은 3~6개여야 합니다({len(data["core"])}개)')
+    for part in ('core', 'more'):
+        for i, item in enumerate(data.get(part, []), 1):
+            tag = f'{where} {part}{i}'
+            if not str(item.get('h', '')).strip():
+                problems.append(f'{tag}: 제목이 비어 있습니다')
+            lines = item.get('t') or []
+            if not 1 <= len(lines) <= 4:
+                problems.append(f'{tag}: 줄은 1~4개여야 합니다')
+            for line in lines:
+                plain = str(line).replace('**', '')
+                if len(plain) > 60:
+                    problems.append(f'{tag}: 한 줄이 너무 깁니다({len(plain)}자): {plain}')
+                if str(line).count('**') % 2:
+                    problems.append(f'{tag}: 강조 표시(**)가 짝이 맞지 않습니다')
+            page = item.get('p')
+            if page is not None and (not isinstance(page, int) or not (lo <= page <= hi)):
+                problems.append(f'{tag}: 쪽수 {page!r}가 장 범위 밖입니다')
+    return problems
+
+
+def load_glossary(chapters):
+    """Terms shown on tap/hover. Each term must appear somewhere in the 3급 text."""
+    if not GLOSSARY.exists():
+        return [], []
+    terms = json.loads(GLOSSARY.read_text(encoding='utf-8'))
+    corpus = json.dumps(chapters, ensure_ascii=False)
+    problems = []
+    for name, meaning in terms.items():
+        if len(name) < 2 or not str(meaning).strip():
+            problems.append(f'용어 풀이: {name!r} 비었거나 너무 짧습니다')
+        if len(str(meaning)) > 90:
+            problems.append(f'용어 풀이: {name} 풀이가 너무 깁니다({len(meaning)}자)')
+        if name not in corpus:
+            problems.append(f'용어 풀이: {name}은(는) 3급 정리·문제 어디에도 없습니다')
+    return sorted(terms.items()), problems
+
+
+def mark_terms(text, terms):
+    """Wrap the first occurrence of each glossary term in an explanation (already HTML-escaped)."""
+    if not terms:
+        return text
+    pattern = re.compile('|'.join(re.escape(html.escape(n)) for n, _ in sorted(terms, key=lambda t: -len(t[0]))))
+    seen = set()
+
+    def wrap(m):
+        word, text, start, end = m.group(0), m.string, m.start(), m.end()
+        glued = (word[0].isascii() and word[0].isalpha() and start and text[start - 1].isascii() and text[start - 1].isalpha()) or \
+                (word[-1].isascii() and word[-1].isalpha() and end < len(text) and text[end].isascii() and text[end].isalpha())
+        if glued or word in seen:
+            return word
+        seen.add(word)
+        return f'<span class="mdw" data-mdt="{word}">{word}</span>'
+    return pattern.sub(wrap, text)
+
+
 def numeric_ordered(choices):
     """Choices like '3일 이내, 7일 이내, …' keep their natural ascending order."""
     nums, shapes = [], set()
@@ -83,17 +149,17 @@ def balanced(c, number, q):
     return rotated, target
 
 
-def build(chapters):
+def build(chapters, terms=()):
     index, past, explain = [], {}, {}
     for c in chapters:
         n, subject = c['n'], c['subject']
-        index.append({k: c[k] for k in ('n', 'subject', 'label', 'title', 'pages', 'summary')})
+        index.append({k: c[k] for k in ('n', 'subject', 'label', 'title', 'pages', 'summary', 'core', 'more') if k in c})
         questions = []
         for number, q in enumerate(c['questions'], 1):
             choices, answer = balanced(c, number, q)
             questions.append({'번호': number, '문제': q['q'], '선택지': choices, '회차': n,
                               '과목번호': SUBJECTS.index(subject) + 1, '과목': subject, '정답': answer})
-            body = html.escape(q['e']).replace('\n', '<br>')
+            body = mark_terms(html.escape(q['e']).replace('\n', '<br>'), terms)
             ref = f'교재 {q["page"]}쪽 · {html.escape(c["label"])} {html.escape(c["title"])}'
             explain[f'{YEAR}|{SHORT}|{n}|{subject}|{number}'] = {
                 'html': f'{body}<br><span style="color:#64748B;font-size:12px">{ref}</span>', 'loading': False}
@@ -106,6 +172,7 @@ def build(chapters):
     return ('// ssm-written-data.js — tools/build_ssm_written.py가 data/ssm-written/*.json에서 만듭니다. 직접 고치지 마세요.\n'
             '// 선박안전관리사 3급 필기: 교재 내용을 바탕으로 새로 쓴 문제·해설·장별 핵심 정리(교재 원문 없음).\n'
             f'window.MD_SSM={{chapters:{dump(index)}}};\n'
+            f'window.MDSsmGlossary={{terms:{dump([list(t) for t in terms])}}};\n'
             'window.MD_PAST=window.MD_PAST||{};\n'
             f'Object.assign(window.MD_PAST,{dump(past)});\n'
             'window.MD_EXPLAIN=window.MD_EXPLAIN||{};\n'
@@ -114,10 +181,12 @@ def build(chapters):
 
 def main():
     chapters, problems = load()
+    terms, glossary_problems = load_glossary(chapters)
+    problems += glossary_problems
     if problems:
         print('\n'.join(problems))
         sys.exit(1)
-    text = build(chapters)
+    text = build(chapters, terms)
     if '--check' in sys.argv:
         current = OUT.read_text(encoding='utf-8') if OUT.exists() else ''
         if current != text:
@@ -128,7 +197,9 @@ def main():
     total = sum(len(c['questions']) for c in chapters)
     answers = [balanced(c, i, q)[1] for c in chapters for i, q in enumerate(c['questions'], 1)]
     spread = {i: answers.count(i) for i in range(4)}
-    print(f'ssm written: {len(chapters)} chapters, {total} questions, answer spread {spread}')
+    pending = sum('core' not in c for c in chapters)
+    print(f'ssm written: {len(chapters)} chapters, {total} questions, answer spread {spread}, '
+          f'{len(terms)} terms, {pending} chapters still in the old summary format')
 
 
 if __name__ == '__main__':

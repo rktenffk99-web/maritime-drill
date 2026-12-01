@@ -78,3 +78,7 @@ finally:
     (OUT / 'browser-ssm-written-v569.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
     print(json.dumps(report, ensure_ascii=False, indent=2))
     server.shutdown()
+
+# v5.74: 핵심 정리 개편 checks run in the same CI job (no workflow change).
+import runpy as _runpy
+_runpy.run_path(str(Path(__file__).with_name("browser_ssm_summary_v574.py")), run_name="__main__")
