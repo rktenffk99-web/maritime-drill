@@ -107,3 +107,6 @@ finally:
     (OUT / 'browser-ssm-mock-v582.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
     print(json.dumps(report, ensure_ascii=False, indent=2))
     server.shutdown()
+
+import runpy as _runpy
+_runpy.run_path(str(Path(__file__).with_name("browser_solve_home_v583.py")), run_name="__main__")
