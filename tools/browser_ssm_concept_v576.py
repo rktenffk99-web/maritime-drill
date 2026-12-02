@@ -173,6 +173,14 @@ try:
         assert ok_gap and seq[0]['t'] == 'recall', seq[:12]
         assert any(s['t'] == 'ox' for s in seq) and any(s['t'] == 'num' for s in seq)
         report['cases'].append('reviews recall the card first and ask the number-swapped O·X (or an unseen question) at least a batch later')
+        # v5.80: 숫자 문제에도 해설 — 이 카드의 기준(교재 쪽), 다른 보기 숫자가 실제로 나오는 곳.
+        page.evaluate("(()=>{const S=__mdSsmConcept.session();S.idx=S.steps.findIndex(s=>s.type==='num');mdSsmConceptOpen();mdSsmConceptAnswer((S.steps[S.idx].answer+1)%4)})()")
+        why = page.locator('.ssm-why').inner_text()
+        assert '이 카드의 기준' in why and '다른 보기의 숫자가 나오는 곳' in why and page.locator('.ssm-why-list li').count() == 3, why
+        page.evaluate("(()=>{const S=__mdSsmConcept.session();S.idx=S.steps.findIndex(s=>s.type==='ox'&&!s.truth);S.open=false;mdSsmConceptOx(true)})()")
+        why = page.locator('.ssm-why').inner_text()
+        assert '이 카드의 기준' in why and '문장에 들어간 숫자' in why and '→' in page.locator('.ssm-fb .hd').inner_text(), why
+        report['cases'].append('number questions explain the card rule (with page) and where each wrong number really comes from')
         navs = [s for s in seq if s['t'] == 'nav']
         assert len(navs) == plan['navNew'] == 5 and all(n['nav'].startswith('항해|navi3') for n in navs), navs
         report['cases'].append('with 항해 as the elective, the day\'s new 3급 항해사 항해 questions join the same session')
