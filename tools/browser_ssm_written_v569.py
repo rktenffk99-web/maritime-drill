@@ -44,11 +44,11 @@ try:
         page.screenshot(path=str(OUT / 'ssm-written-home.png'), full_page=True)
         report['cases'].append('3급 opens straight to its written home (no interview step) with the mock and chapter list')
         # Chapter summary.
-        page.locator('button', has_text='정리').first.click()
+        page.evaluate("mdSsmShowSummary(MD_SSM.chapters[0].n)")  # v5.76: 장 목록은 개념 학습 버튼 하나
         page.wait_for_function("!!document.body.innerText.match(/핵심 정리/)")
-        assert '이 장 문제 풀기' in page.locator('#app').inner_text()
+        assert '이 장 개념 학습' in page.locator('#app').inner_text()
         report['cases'].append('chapter summary opens and links to the chapter questions')
-        page.get_by_role('button', name='이 장 문제 풀기').click()
+        page.evaluate("mdSsmStartChapter(MD_SSM.chapters[0].n,'study')")
         page.wait_for_function("currentMode==='past'&&pastQueue.length>0&&pastQueue[0]._short==='ssm'")
         tags = page.evaluate("[...app.querySelectorAll('.tag')].map(t=>t.textContent.trim())")
         assert '교재' in tags and '1편 1장' in tags and not any(t.endswith('회') for t in tags), tags

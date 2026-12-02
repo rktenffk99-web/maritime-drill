@@ -87,15 +87,16 @@
     const mockSubjects=subjects.filter(name=>name!=='산업안전관리'||pick==='산업안전관리');
     const electiveBtn=name=>`<button type="button" class="btn ${pick===name?'btn-accent':'btn-outline'}" style="flex:1;margin:0;padding:10px;font-size:14px;font-weight:800;border-color:${gColor};${pick===name?`background:${gColor}`:`color:${gColor}`}" onclick="mdSsmSetElective('${name}')">${name}</button>`;
     const total=[...bySubject.values()].reduce((a,b)=>a+b,0);
+    // v5.76: 장 하나 = 버튼 하나. 누르면 개념 학습(읽기 → 가리고 떠올리기 → 바로 문제)으로 들어간다.
+    const concept=global.__mdSsmConcept;
     const chapterRows=subject=>list.filter(c=>c.subject===subject).map(c=>{
       const p=examOf(c.n),count=p?p.questions.length:0;
-      return `<div style="display:flex;gap:8px;align-items:stretch">
-        <button class="btn btn-outline" style="flex:1 1 auto;width:auto;min-width:0;margin:0;text-align:left;padding:12px 14px;border-color:${gColor};color:var(--text);font-size:14px;font-weight:700" onclick="mdSsmStartChapter(${c.n},'study')">
+      const cards=(c.core||[]).length+(c.more||[]).length;
+      const done=concept?concept.learnedCount(c):0;
+      return `<button class="btn btn-outline" style="width:100%;margin:0;text-align:left;padding:12px 14px;border-color:${gColor};color:var(--text);font-size:14px;font-weight:700" onclick="${concept?`mdSsmConceptChapter(${c.n})`:`mdSsmStartChapter(${c.n},'study')`}">
           <span style="color:${gColor};font-weight:900">${esc(c.label)}</span> ${esc(c.title)}
-          <span style="float:right;color:var(--textDim);font-weight:600;font-size:12px">${count}문</span>
-        </button>
-        <button class="btn btn-outline" style="flex:0 0 60px;width:60px;margin:0;padding:12px 0;font-size:12px;font-weight:800;border-color:#CBD5E1;color:#475569" onclick="mdSsmShowSummary(${c.n})">정리</button>
-      </div>`;
+          <span style="display:block;margin-top:3px;color:var(--textDim);font-weight:600;font-size:12px">카드 ${cards}장 · 문제 ${count}개${done?` · 익힌 카드 ${done}/${cards}`:''}</span>
+        </button>`;
     }).join('');
     app.innerHTML=`
       <div style="padding-top:24px;margin-bottom:20px">
@@ -103,6 +104,7 @@
         <h1 style="font-size:22px;font-weight:800;margin:0 0 4px 0;color:${gColor}">선박안전관리사 3급 <span style="font-size:14px;font-weight:600;color:var(--textDim)">· 필기</span></h1>
         <p style="font-size:13px;color:var(--textDim)">${list.length}개 장 · 총 ${total}문제 · 공식 교재 내용을 바탕으로 새로 만든 문제</p>
       </div>
+      ${concept?concept.homeCard():''}
       ${typeof renderPastResumeCard==='function'?renderPastResumeCard(ID):''}
       <div class="card" style="border-left:3px solid ${gColor}">
         <div style="font-size:14px;font-weight:800;margin-bottom:4px">과목 선택 학습 · 모의시험</div>
@@ -211,7 +213,7 @@
         <p style="font-size:12px;color:var(--textDim)">핵심 정리 · 교재 ${esc(c.pages)}쪽${seen.size?' · 점선 밑줄 용어는 누르면 풀이가 나옵니다':''}</p>
       </div>
       ${body}
-      <button class="btn btn-accent" style="width:100%;border-color:${gColor};background:${gColor};padding:14px;font-size:15px;font-weight:800;margin-bottom:24px" onclick="mdSsmStartChapter(${c.n},'study')">이 장 문제 풀기</button>`;
+      <button class="btn btn-accent" style="width:100%;border-color:${gColor};background:${gColor};padding:14px;font-size:15px;font-weight:800;margin-bottom:24px" onclick="${global.__mdSsmConcept?`mdSsmConceptChapter(${c.n})`:`mdSsmStartChapter(${c.n},'study')`}">${global.__mdSsmConcept?'이 장 개념 학습':'이 장 문제 풀기'}</button>`;
     if(typeof window.scrollTo==='function')window.scrollTo(0,0);
   }
 
@@ -300,5 +302,5 @@
       return result;
     };
   });
-  global.__mdSsmWritten={ID,SHORT,YEAR,loadData,placeLabel,relabelText};
+  global.__mdSsmWritten={ID,SHORT,YEAR,SUBJECT_NAMES,loadData,placeLabel,relabelText,richLine,withTerms,itemHtml,ensureSummaryStyle,esc,color,chapterOf,chapters,examOf,usable,elective,renderHome,renderSummary,startChapter};
 })(window);
