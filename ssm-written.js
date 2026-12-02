@@ -74,69 +74,114 @@
   global.mdSsmSetElective=setElective;
   global.mdSsmOpenNavigation=openNavigation;
 
-  // ── 3급 필기 첫 화면: 모의시험 + 과목별 장 목록 ──
+  // ── 3급 필기 화면들 ──
+  // v5.78: 첫 화면은 '오늘 할 것'과 시작 버튼만 크게, 장별 학습·모의시험·선택과목은 아래 메뉴로.
+  // 모든 화면의 뒤로 가기는 같은 자리(맨 위 왼쪽)에 둔다.
+  function leaveSession(){if(document.body)document.body.classList.remove('md-ssm-session')}
+  function ensureMenuStyle(){
+    if(document.getElementById('ssm-menu-style'))return;
+    const st=document.createElement('style');st.id='ssm-menu-style';
+    st.textContent='.ssm-menu{padding:6px 0}'+
+      '.ssm-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 16px;border:0;border-top:1px solid #EEF2F7;background:transparent;font:inherit;text-align:left;color:var(--text);cursor:pointer}'+
+      '.ssm-menu>.ssm-row:first-child{border-top:0}.ssm-row:hover{background:#F8FAFC}.ssm-row.static{cursor:default;background:transparent;flex-wrap:wrap}'+
+      '.ssm-row .ic{flex:none;display:flex}.ssm-row .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}'+
+      '.ssm-row .tx b{font-size:15px;font-weight:800}.ssm-row .tx small{font-size:12px;color:#64748B;line-height:1.5}.ssm-row .go{flex:none;color:#94A3B8;display:flex}'+
+      '.ssm-segs{display:inline-flex;background:#EEF2F7;border-radius:10px;padding:3px}'+
+      '.ssm-seg{border:0;background:transparent;font:inherit;font-size:13px;font-weight:800;color:#475569;padding:6px 12px;border-radius:8px;cursor:pointer;min-height:34px}'+
+      '.ssm-seg.on{background:#fff;color:#0F172A;box-shadow:0 1px 2px rgba(15,23,42,.18)}'+
+      '.ssm-sec-t{font-size:14px;font-weight:800;margin-bottom:10px}'+
+      '.ssm-ch-list{display:flex;flex-direction:column;gap:8px}.ssm-ch{display:flex;gap:6px}'+
+      '.ssm-ch-main{flex:1;min-width:0;text-align:left;padding:11px 14px;border:1px solid #CBD5E1;border-radius:10px;background:#fff;font:inherit;font-size:14px;font-weight:700;color:var(--text);cursor:pointer;line-height:1.5}'+
+      '.ssm-ch-main small{display:block;margin-top:3px;color:#64748B;font-weight:600;font-size:12px}'+
+      '.ssm-ch-side{flex:none;width:64px;border:1px solid #CBD5E1;border-radius:10px;background:#F8FAFC;font:inherit;font-size:13px;font-weight:800;color:#334155;cursor:pointer}';
+    document.head.appendChild(st);
+  }
+  function pageHead(back,backLabel,title,sub){
+    return `<div style="padding-top:24px;margin-bottom:16px">
+      <button type="button" class="text-nav" onclick="${back}">${icon('arrowLeft',14)} ${backLabel}</button>
+      <h1 style="font-size:22px;font-weight:800;margin:0 0 4px 0;color:${color()}">${title}</h1>
+      ${sub?`<p style="font-size:13px;color:var(--textDim);line-height:1.6">${sub}</p>`:''}
+    </div>`;
+  }
+  const FOOTNOTE='<p style="font-size:11px;color:var(--textMuted);margin:4px 2px 24px">해설의 쪽수는 해양수산부 선박안전관리사 교재 기준입니다. 교재 발간 뒤 바뀐 법령은 현행 법령을 함께 확인하세요.</p>';
+  const activeList=()=>chapters().filter(c=>elective()==='산업안전관리'||c.subject!=='산업안전관리');
   function renderHome(){
+    leaveSession();ensureMenuStyle();
     currentMode='past-menu';pastReturnView=null;
     pastSubjectId=ID;pastBaseShort=SHORT;pastYearPickVariant='all';
-    const gColor=color(),list=chapters();
-    const exams=list.map(c=>examOf(c.n)).filter(Boolean);
-    const bySubject=new Map();
-    exams.forEach(p=>p.questions.forEach(q=>{if(usable(p,q))bySubject.set(q['과목'],(bySubject.get(q['과목'])||0)+1)}));
-    const subjects=SUBJECT_NAMES.filter(name=>bySubject.has(name));
-    const pick=elective();
-    const mockSubjects=subjects.filter(name=>name!=='산업안전관리'||pick==='산업안전관리');
-    const electiveBtn=name=>`<button type="button" class="btn ${pick===name?'btn-accent':'btn-outline'}" style="flex:1;margin:0;padding:10px;font-size:14px;font-weight:800;border-color:${gColor};${pick===name?`background:${gColor}`:`color:${gColor}`}" onclick="mdSsmSetElective('${name}')">${name}</button>`;
-    const total=[...bySubject.values()].reduce((a,b)=>a+b,0);
-    // v5.76: 장 하나 = 버튼 하나. 누르면 개념 학습(읽기 → 가리고 떠올리기 → 바로 문제)으로 들어간다.
-    const concept=global.__mdSsmConcept;
-    const chapterRows=subject=>list.filter(c=>c.subject===subject).map(c=>{
+    const gColor=color(),pick=elective(),concept=global.__mdSsmConcept;
+    const row=(iconName,title,sub,action)=>`<button type="button" class="ssm-row" onclick="${action}"><span class="ic" style="color:${gColor}">${icon(iconName,20)}</span><span class="tx"><b>${title}</b><small>${sub}</small></span><span class="go">${icon('chevronRight',18)}</span></button>`;
+    const seg=name=>`<button type="button" class="ssm-seg${pick===name?' on':''}" aria-pressed="${pick===name}" onclick="mdSsmSetElective('${name}')">${name}</button>`;
+    app.innerHTML=`
+      ${pageHead('renderSubjectSelect()','과목 선택으로',`선박안전관리사 3급 <span style="font-size:14px;font-weight:600;color:var(--textDim)">· 필기</span>`,'')}
+      ${concept?concept.homeCard():''}
+      ${typeof renderPastResumeCard==='function'?renderPastResumeCard(ID):''}
+      <div class="card ssm-menu">
+        ${row('book','장별 학습 · 핵심 정리',`${activeList().length}개 장 · 장마다 카드 읽기, 확인 문제, 떠올리기`,'mdSsmChapters()')}
+        ${row('target','모의시험',`실제 시험처럼 과목당 ${PAST_MOCK_PER_SUBJECT}문항 · 과목 골라 전체 학습`,'mdSsmMock()')}
+        ${pick==='항해'?row('compass','항해 문제만 풀기',"3급 항해사 기출 '항해' 과목만 몰아서",'mdSsmOpenNavigation()'):''}
+        <div class="ssm-row static"><span class="ic" style="color:${gColor}">${icon('list',20)}</span><span class="tx"><b>선택과목</b><small>3급 이상 항해사·기관사 면허가 있으면 면제</small></span><span class="ssm-segs" role="group" aria-label="선택과목">${ELECTIVES.map(seg).join('')}</span></div>
+      </div>
+      ${FOOTNOTE}`;
+    if(typeof window.scrollTo==='function')window.scrollTo(0,0);
+  }
+  function chapterRows(subject){
+    const gColor=color(),concept=global.__mdSsmConcept;
+    return chapters().filter(c=>c.subject===subject).map(c=>{
       const p=examOf(c.n),count=p?p.questions.length:0;
       const cards=(c.core||[]).length+(c.more||[]).length;
       const done=concept?concept.learnedCount(c):0;
-      return `<button class="btn btn-outline" style="width:100%;margin:0;text-align:left;padding:12px 14px;border-color:${gColor};color:var(--text);font-size:14px;font-weight:700" onclick="${concept?`mdSsmConceptChapter(${c.n})`:`mdSsmStartChapter(${c.n},'study')`}">
-          <span style="color:${gColor};font-weight:900">${esc(c.label)}</span> ${esc(c.title)}
-          <span style="display:block;margin-top:3px;color:var(--textDim);font-weight:600;font-size:12px">카드 ${cards}장 · 문제 ${count}개${done?` · 익힌 카드 ${done}/${cards}`:''}</span>
-        </button>`;
+      const go=concept&&c.core?`mdSsmConceptChapter(${c.n})`:`mdSsmStartChapter(${c.n},'study')`;
+      return `<div class="ssm-ch"><button type="button" class="ssm-ch-main" onclick="${go}"><span style="color:${gColor};font-weight:900">${esc(c.label)}</span> ${esc(c.title)}
+          <small>카드 ${cards}장 · 문제 ${count}개${done?` · 익힌 카드 ${done}/${cards}`:''}</small></button>
+        <button type="button" class="ssm-ch-side" onclick="mdSsmShowSummary(${c.n})" aria-label="${esc(c.label)} 핵심 정리">정리</button></div>`;
     }).join('');
+  }
+  function renderChapters(){
+    leaveSession();ensureMenuStyle();
+    currentMode='ssm-menu';
+    const pick=elective(),list=chapters();
+    const subjects=SUBJECT_NAMES.filter(name=>list.some(c=>c.subject===name));
     app.innerHTML=`
-      <div style="padding-top:24px;margin-bottom:20px">
-        <button type="button" class="text-nav" onclick="renderSubjectSelect()">${icon('arrowLeft',14)} 과목 선택으로</button>
-        <h1 style="font-size:22px;font-weight:800;margin:0 0 4px 0;color:${gColor}">선박안전관리사 3급 <span style="font-size:14px;font-weight:600;color:var(--textDim)">· 필기</span></h1>
-        <p style="font-size:13px;color:var(--textDim)">${list.length}개 장 · 총 ${total}문제 · 공식 교재 내용을 바탕으로 새로 만든 문제</p>
-      </div>
-      ${concept?concept.homeCard():''}
-      ${typeof renderPastResumeCard==='function'?renderPastResumeCard(ID):''}
-      <div class="card" style="border-left:3px solid ${gColor}">
-        <div style="font-size:14px;font-weight:800;margin-bottom:4px">과목 선택 학습 · 모의시험</div>
-        <div style="font-size:11px;color:var(--textDim);margin-bottom:12px">실제 시험처럼 과목당 ${PAST_MOCK_PER_SUBJECT}문항 무작위 · 4지 택일 · 과목별 40점 이상, 평균 60점 이상 합격${pick==='항해'?'<br>선택과목 항해 문제는 위 오늘의 개념 학습에 함께 나옵니다':''}</div>
-        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
+      ${pageHead('mdSsmMenu()','3급 필기로','장별 학습 · 핵심 정리','장을 누르면 카드 읽기 → 확인 문제 → 떠올리기로 공부합니다. \'정리\'는 그 장의 한눈 요약입니다.')}
+      ${subjects.filter(name=>name!=='산업안전관리'||pick==='산업안전관리').map(name=>`<div class="card"><div class="ssm-sec-t">${esc(name)}</div><div class="ssm-ch-list">${chapterRows(name)}</div></div>`).join('')}
+      ${pick==='항해'&&subjects.includes('산업안전관리')?`<details class="card" style="background:#F8FAFC">
+        <summary style="font-size:13px;font-weight:700;color:#64748B;cursor:pointer">산업안전관리 (선택과목을 항해로 골라 접어 둠)</summary>
+        <div class="ssm-ch-list" style="margin-top:10px">${chapterRows('산업안전관리')}</div>
+      </details>`:''}
+      ${FOOTNOTE}`;
+    if(typeof window.scrollTo==='function')window.scrollTo(0,0);
+  }
+  function renderMock(){
+    leaveSession();ensureMenuStyle();
+    currentMode='ssm-menu';pastReturnView=null;
+    pastSubjectId=ID;pastBaseShort=SHORT;pastYearPickVariant='all';
+    const gColor=color(),pick=elective();
+    const bySubject=new Map();
+    chapters().map(c=>examOf(c.n)).filter(Boolean).forEach(p=>p.questions.forEach(q=>{if(usable(p,q))bySubject.set(q['과목'],(bySubject.get(q['과목'])||0)+1)}));
+    const mockSubjects=SUBJECT_NAMES.filter(name=>bySubject.has(name)&&(name!=='산업안전관리'||pick==='산업안전관리'));
+    app.innerHTML=`
+      ${pageHead('mdSsmMenu()','3급 필기로','모의시험','실제 시험처럼 과목당 '+PAST_MOCK_PER_SUBJECT+'문항 무작위 · 4지 택일 · 과목별 40점 이상, 평균 60점 이상 합격')}
+      <div class="card" style="border-top:3px solid ${gColor}">
+        <div class="ssm-sec-t">과목 고르기</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
           ${mockSubjects.map(name=>`<label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #E5E7EB;border-radius:8px;cursor:pointer;background:#fff">
             <input type="checkbox" class="past-allyears-subj-check" value="${esc(name)}" checked style="width:18px;height:18px;accent-color:${gColor}">
             <span style="flex:1;font-size:14px;font-weight:600">${esc(name)}</span>
             <span style="font-size:12px;color:var(--textDim)">${bySubject.get(name)}문</span></label>`).join('')}
         </div>
+        ${pick==='항해'?'<div style="font-size:12px;color:var(--textDim);margin:-4px 0 12px">선택과목 항해는 3급 항해사 기출로 공부합니다(첫 화면 메뉴의 \'항해 문제만 풀기\').</div>':''}
         <div style="display:flex;flex-direction:column;gap:8px">
-          <button class="btn btn-accent" style="width:100%;border-color:${gColor};background:${gColor};padding:14px;font-size:15px;font-weight:800" onclick="startPastAllYearsSession('mock')">선택한 과목 모의시험 (과목당 ${PAST_MOCK_PER_SUBJECT}문)</button>
-          <button class="btn btn-outline" style="width:100%;border-color:${gColor};color:${gColor};padding:14px;font-size:15px;font-weight:800" onclick="startPastAllYearsSession('study')">선택한 과목 전체 학습</button>
+          <button type="button" class="btn btn-accent" style="width:100%;margin:0;border-color:${gColor};background:${gColor};padding:14px;font-size:15px;font-weight:800" onclick="startPastAllYearsSession('mock')">모의시험 시작 (과목당 ${PAST_MOCK_PER_SUBJECT}문)</button>
+          <button type="button" class="btn btn-outline" style="width:100%;margin:0;border-color:#94A3B8;color:#334155;padding:13px;font-size:14px;font-weight:800" onclick="startPastAllYearsSession('study')">고른 과목 문제 전체 풀기</button>
         </div>
       </div>
-      <div class="card" style="border-left:3px solid ${gColor}">
-        <div style="font-size:14px;font-weight:800;margin-bottom:4px">선택과목</div>
-        <div style="font-size:11px;color:var(--textDim);margin-bottom:10px">항해·기관·산업안전관리 중 하나 · 3급 이상 항해사·기관사 면허가 있으면 면제</div>
-        <div style="display:flex;gap:8px;margin-bottom:${pick==='항해'?'10px':'0'}">${ELECTIVES.map(electiveBtn).join('')}</div>
-        ${pick==='항해'?`<div style="font-size:12px;color:var(--textDim);margin-bottom:8px">항해 문제(3급 항해사 기출)는 오늘의 개념 학습에 하루 10문제씩, 틀린 것은 복습으로 함께 나옵니다. 항해만 몰아서 풀려면:</div><button class="btn btn-outline" style="width:100%;margin:0;border-color:${gColor};color:${gColor};padding:12px;font-size:14px;font-weight:800" onclick="mdSsmOpenNavigation()">3급 항해사 기출 '항해' 과목 열기</button>`:''}
-      </div>
-      ${subjects.filter(name=>name!=='산업안전관리'||pick==='산업안전관리').map(name=>`<div class="card">
-        <div style="font-size:14px;font-weight:800;margin-bottom:10px">${esc(name)} <span style="font-size:12px;font-weight:600;color:var(--textDim)">· 장별 학습</span></div>
-        <div style="display:flex;flex-direction:column;gap:8px">${chapterRows(name)}</div>
-      </div>`).join('')}
-      ${pick==='항해'&&subjects.includes('산업안전관리')?`<details class="card" style="background:#F8FAFC">
-        <summary style="font-size:13px;font-weight:700;color:#64748B;cursor:pointer">산업안전관리 (선택과목을 항해로 골라 접어 둠)</summary>
-        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">${chapterRows('산업안전관리')}</div>
-      </details>`:''}
-      <p style="font-size:11px;color:var(--textMuted);margin:4px 2px 24px">해설의 쪽수는 해양수산부 선박안전관리사 교재 기준입니다. 교재 발간 뒤 바뀐 법령은 현행 법령을 함께 확인하세요.</p>`;
+      ${FOOTNOTE}`;
     if(typeof window.scrollTo==='function')window.scrollTo(0,0);
   }
+  global.mdSsmMenu=()=>renderHome();
+  global.mdSsmChapters=()=>{loadData().then(ok=>{if(ok)renderChapters();else openHome()})};
+  global.mdSsmMock=()=>{loadData().then(ok=>{if(ok)renderMock();else openHome()})};
 
   // v5.74: 핵심 정리 — '꼭 외울 것'과 '한 번 읽어 둘 것'으로 나누고, 수치·핵심어는 형광펜,
   // 어려운 용어는 점선 밑줄(누르거나 마우스를 올리면 풀이).
@@ -187,7 +232,7 @@
 
   function renderSummary(n){
     const c=chapterOf(n);if(!c){renderHome();return}
-    currentMode='past-menu';
+    leaveSession();currentMode='ssm-menu';
     const gColor=color();
     ensureSummaryStyle();
     const seen=new Set();
@@ -207,7 +252,7 @@
       </div>`;
     app.innerHTML=`
       <div style="padding-top:24px;margin-bottom:16px">
-        <button type="button" class="text-nav" onclick="mdSsmHome()">${icon('arrowLeft',14)} 3급 필기로</button>
+        <button type="button" class="text-nav" onclick="mdSsmChapters()">${icon('arrowLeft',14)} 장 목록으로</button>
         <div style="font-size:12px;color:var(--textDim);font-weight:700">${esc(c.subject)} · ${esc(c.label)}</div>
         <h1 style="font-size:21px;font-weight:800;margin:2px 0 4px 0;color:${gColor}">${esc(c.title)}</h1>
         <p style="font-size:12px;color:var(--textDim)">핵심 정리 · 교재 ${esc(c.pages)}쪽${seen.size?' · 점선 밑줄 용어는 누르면 풀이가 나옵니다':''}</p>
@@ -219,6 +264,7 @@
 
   async function startChapter(n,mode){
     if(typeof confirmPastProgressReplacement==='function'&&!await confirmPastProgressReplacement())return;
+    leaveSession();
     const p=examOf(n);if(!p){showToast('문제를 불러오지 못했습니다.');return}
     const pool=p.questions.filter(q=>usable(p,q)).map(q=>({...q,_year:p.meta.year,_session:p.meta.session,'회차':p.meta.session,_short:p.meta.gradeShort}));
     if(!pool.length){showToast('이 장에는 아직 문제가 없습니다.');return}
@@ -302,5 +348,5 @@
       return result;
     };
   });
-  global.__mdSsmWritten={ID,SHORT,YEAR,SUBJECT_NAMES,loadData,placeLabel,relabelText,richLine,withTerms,itemHtml,ensureSummaryStyle,esc,color,chapterOf,chapters,examOf,usable,elective,renderHome,renderSummary,startChapter};
+  global.__mdSsmWritten={ID,SHORT,YEAR,SUBJECT_NAMES,loadData,placeLabel,relabelText,richLine,withTerms,itemHtml,ensureSummaryStyle,esc,color,chapterOf,chapters,examOf,usable,elective,renderHome,renderChapters,renderMock,renderSummary,startChapter};
 })(window);

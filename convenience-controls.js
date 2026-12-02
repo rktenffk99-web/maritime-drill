@@ -152,6 +152,8 @@
       ||null;
   }
   function collectQuestionSnapshot(){
+    // v5.78: a screen that renders its own question layout (3급 개념 학습) supplies the snapshot itself.
+    if(typeof window.__mdReportSnapshot==='function'){try{const own=window.__mdReportSnapshot();if(own)return own}catch(e){}}
     const root=appRoot();
     if(!root)return {counter:'',tags:[],question:''};
     const counterEl=findQuestionCounter(root);
@@ -244,6 +246,7 @@
     prepareReportDialog(overlay,'md-report-list-title');
   }
   window.openMaritimeProblemReports=openReportListModal;
+  window.mdOpenProblemReport=openReportModal;
   window.copyMaritimeProblemReports=copyReports;
   window.clearMaritimeProblemReports=clearReports;
 

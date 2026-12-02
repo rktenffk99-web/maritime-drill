@@ -39,10 +39,11 @@ try:
         card.click()
         page.wait_for_function("!!document.body.innerText.match(/장별 학습/)")
         text = page.locator('#app').inner_text()
-        assert '선박관계법규' in text and '선택한 과목 모의시험' in text, text[:400]
+        # v5.78: 첫 화면은 '오늘 할 것' + 메뉴(장별 학습 · 모의시험 · 선택과목)
+        assert '오늘 할 것' in text and '장별 학습 · 핵심 정리' in text and '모의시험' in text, text[:400]
         assert page.evaluate("Object.keys(MD_PAST).filter(k=>k.includes('-ssm-')).length") >= 1
         page.screenshot(path=str(OUT / 'ssm-written-home.png'), full_page=True)
-        report['cases'].append('3급 opens straight to its written home (no interview step) with the mock and chapter list')
+        report['cases'].append('3급 opens straight to its written home (no interview step) with today, chapters and the mock')
         # Chapter summary.
         page.evaluate("mdSsmShowSummary(MD_SSM.chapters[0].n)")  # v5.76: 장 목록은 개념 학습 버튼 하나
         page.wait_for_function("!!document.body.innerText.match(/핵심 정리/)")
@@ -65,7 +66,8 @@ try:
         # Mock exam: random questions from the chosen subjects.
         page.evaluate("mdSsmHome()")
         page.wait_for_function("!!document.body.innerText.match(/장별 학습/)")
-        page.get_by_role('button', name='선택한 과목 모의시험 (과목당 25문)').click()
+        page.get_by_role('button', name='모의시험').click()
+        page.get_by_role('button', name='모의시험 시작 (과목당 25문)').click()
         page.wait_for_function("currentMode==='past'&&pastMode==='mock'&&pastQueue.every(q=>q._short==='ssm')")
         report['cases'].append('the mock exam draws from the selected 3급 subjects')
         assert not report['page_errors'], report['page_errors']
