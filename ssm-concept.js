@@ -833,7 +833,41 @@
     </div>`;
   }
 
-  global.__mdSsmConcept={session:()=>S,homeCard,learnedCount,studiedCount,dueCountOf,weakRefs,recordStats,savedSession,SESSION_KEY,dueRefs,dailyFacts,pickFacts,nextChapter,unseenRefs,todayPlan,minutesOf,load,KEY,PLAN_KEY,PLANS,INTERVALS,today,altNums,judgeSpec,truthOf,hideable};
+  // ── v5.82: 모의시험 ↔ 개념 학습 ──
+  // 모의에서 틀린(또는 안 푼) 문제의 카드는 내일 복습으로 당기고 '헷갈림'을 하나 더한다. 아직 안 배운 카드는
+  // 새 카드로 그대로 둔다. 모의에서 본 문제는 '본 문제'로 표시해 확인 문제로 바로 다시 내지 않는다.
+  let qIndex=null;
+  function cardOfQuestion(n,num){
+    if(!qIndex){qIndex=new Map();W().chapters().forEach(c=>{if(c.core)itemsOf(c).forEach(r=>(r.item.q||[]).forEach(x=>qIndex.set(`${c.n}:${x}`,r)))})}
+    return qIndex.get(`${n}:${num}`)||null;
+  }
+  function applyMockResult(items,store){
+    const map=load(),t=today(),touched=new Set();let review=0,unseen=0;
+    items.forEach(it=>{
+      map[`qs:${it.n}:${it.num}`]=t;
+      if(it.ok)return;
+      const r=cardOfQuestion(it.n,it.num);if(!r)return;
+      const k=refKey(r);if(touched.has(k))return;touched.add(k);
+      const rec=map[k];
+      if(!rec){unseen++;return}
+      map[k]={...rec,box:0,due:Math.min(Number(rec.due)||t+1,t+1),miss:(Number(rec.miss)||0)+1};
+      review++;
+    });
+    const json=JSON.stringify(map);
+    if(typeof store==='function')store(KEY,json,'3급 학습 기록');else save(map);
+    return {review,unseen,cards:[...touched]};
+  }
+  async function reviewCards(keys,title){
+    const w=W();if(!await w.loadData()){showToast('데이터를 불러오지 못했습니다.');return}
+    const refs=(keys||[]).map(k=>{const [n,part,i]=String(k).split(':');return refIn({n:Number(n),part,i:Number(i)})}).filter(Boolean);
+    if(!refs.length){showToast('복습할 카드가 없습니다.');return}
+    // 배운 카드는 떠올리기 + 변형 물음, 아직 안 배운 카드는 읽기부터.
+    // 한 번에 너무 길지 않게: 배운 카드 12장 + 안 배운 카드 4장까지(나머지는 내일 복습·새 카드로 남는다).
+    const map=load(),seen=refs.filter(r=>map[refKey(r)]).slice(0,12),fresh=refs.filter(r=>!map[refKey(r)]).slice(0,4);
+    begin([...reviewSteps(seen,[]),...(fresh.length?newBlock(fresh,[]):[])],{kind:'retry',title:title||'카드 복습'});
+  }
+
+  global.__mdSsmConcept={session:()=>S,cardOfQuestion,applyMockResult,reviewCards,homeCard,learnedCount,studiedCount,dueCountOf,weakRefs,recordStats,savedSession,SESSION_KEY,dueRefs,dailyFacts,pickFacts,nextChapter,unseenRefs,todayPlan,minutesOf,load,KEY,PLAN_KEY,PLANS,INTERVALS,today,altNums,judgeSpec,truthOf,hideable};
   global.mdSsmConceptChapter=n=>chapterSession(n);
   global.mdSsmConceptToday=extra=>todaySession(extra===true);
   global.mdSsmConceptPlan=setPlan;

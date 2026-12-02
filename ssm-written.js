@@ -169,7 +169,7 @@
       ${concept?concept.homeCard():''}
       <div class="card ssm-menu">
         ${row('book','장별 학습 · 핵심 정리',(()=>{const nx=concept&&concept.nextChapter();return `${activeList().length}개 장${nx?` · 다음: ${esc(nx.label)} ${esc(nx.title)}`:' · 모두 익힘'}`})(),'mdSsmChapters()')}
-        ${row('target','모의시험',`실제 시험처럼 과목당 ${PAST_MOCK_PER_SUBJECT}문항 · 과목 골라 전체 학습`,'mdSsmMock()')}
+        ${row('target','모의시험',(()=>{const M=global.__mdSsmMock,last=M&&M.loadHistory()[0];if(!last)return `실제 시험처럼 과목당 ${PAST_MOCK_PER_SUBJECT}문항 · 결과로 약한 장 찾기`;const j=M.judge(last.subjects);return `지난 모의 ${last.score}점 · ${j&&j.pass?'합격선 통과':'합격선 미달'}`})(),'mdSsmMock()')}
         ${pick==='항해'?row('compass','항해 문제만 풀기',"3급 항해사 기출 '항해' 과목만 몰아서",'mdSsmOpenNavigation()'):''}
         <div class="ssm-row static"><span class="ic" style="color:${gColor}">${icon('list',20)}</span><span class="tx"><b>선택과목</b><small>3급 이상 항해사·기관사 면허가 있으면 면제</small></span><span class="ssm-segs" role="group" aria-label="선택과목">${ELECTIVES.map(seg).join('')}</span></div>
       </div>
@@ -250,12 +250,25 @@
         </div>
         ${pick==='항해'?'<div style="font-size:12px;color:var(--textDim);margin:-4px 0 12px">선택과목 항해는 3급 항해사 기출로 공부합니다(첫 화면 메뉴의 \'항해 문제만 풀기\').</div>':''}
         <div style="display:flex;flex-direction:column;gap:8px">
-          <button type="button" class="btn btn-accent" style="width:100%;margin:0;border-color:${gColor};background:${gColor};padding:14px;font-size:15px;font-weight:800" onclick="startPastAllYearsSession('mock')">모의시험 시작 (과목당 ${PAST_MOCK_PER_SUBJECT}문)</button>
+          <button type="button" class="btn btn-accent" style="width:100%;margin:0;border-color:${gColor};background:${gColor};padding:14px;font-size:15px;font-weight:800" onclick="${global.mdSsmStartMock?'mdSsmStartMock()':"startPastAllYearsSession('mock')"}">모의시험 시작 (과목당 ${PAST_MOCK_PER_SUBJECT}문)</button>
           <button type="button" class="btn btn-outline" style="width:100%;margin:0;border-color:#94A3B8;color:#334155;padding:13px;font-size:14px;font-weight:800" onclick="startPastAllYearsSession('study')">고른 과목 문제 전체 풀기</button>
         </div>
       </div>
+      ${mockRecordHtml()}
       ${FOOTNOTE}`;
     if(typeof window.scrollTo==='function')window.scrollTo(0,0);
+  }
+  // v5.82: 모의시험 화면 — 최근 모의 점수와, 다음 모의에 조금 더 섞을 약한 장.
+  function mockRecordHtml(){
+    const M=global.__mdSsmMock;if(!M)return '';
+    const hist=M.loadHistory().slice(0,5),weak=[...M.chapterWeakness().entries()].filter(([,v])=>v>=0.3).sort((a,b)=>b[1]-a[1]).slice(0,4);
+    const date=at=>{const d=new Date(at);return Number.isFinite(d.getTime())?`${d.getMonth()+1}/${d.getDate()}`:''};
+    const rows=hist.map(r=>{const j=M.judge(r.subjects);return `<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #EEF2F7;font-size:13px"><span>${date(r.at)} · ${Object.keys(r.subjects||{}).length}과목</span><span><b>${r.score}점</b> <span style="font-size:11px;font-weight:800;color:${j&&j.pass?'#047857':'#B91C1C'}">${j&&j.pass?'합격선 통과':'합격선 미달'}</span></span></div>`}).join('');
+    const weakHtml=weak.map(([n])=>{const c=chapterOf(n);return c?`<li>${esc(c.label)} ${esc(c.title)}</li>`:''}).join('');
+    if(!rows&&!weakHtml)return '<div class="card" style="font-size:12px;color:#64748B;line-height:1.6">모의를 보면 여기에 점수 기록이 쌓이고, 틀린 문제의 카드는 개념 학습 복습으로 넘어갑니다. 개념 학습에서 헷갈린 장과 모의에서 많이 틀린 장은 다음 모의에 조금 더 섞습니다.</div>';
+    return `<div class="card">${rows?`<div class="ssm-sec-t">최근 모의</div>${rows}`:''}
+      ${weakHtml?`<div class="ssm-sec-t" style="margin-top:${rows?14:0}px">다음 모의에 조금 더 섞을 약한 장</div><ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.8">${weakHtml}</ul>
+      <div style="font-size:11px;color:#64748B;margin-top:4px">개념 학습에서 헷갈린 카드와 최근 모의 오답으로 정합니다. 지난 모의에서 맞힌 문제는 덜 냅니다.</div>`:''}</div>`;
   }
   global.mdSsmMenu=()=>renderHome();
   global.mdSsmChapters=focus=>{loadData().then(ok=>{if(ok)renderChapters(focus);else openHome()})};
