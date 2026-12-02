@@ -15,6 +15,9 @@ GLOSSARY = ROOT / 'data' / 'ssm-glossary.json'
 OUT = ROOT / 'ssm-written-data.js'
 YEAR, SHORT = 2026, 'ssm'
 SUBJECTS = ['선박관계법규', '해사안전관리론', '해사안전경영론', '선박자원관리론', '산업안전관리']
+# v5.78: '아닌/옳지 않은 것' 문제는 개념 학습에서 보기마다 O/X로 판정한다. 부정이 겹치지 않도록
+# 문제마다 긍정 판정 질문(j, '~에 해당하는가?')을 함께 쓴다. 답이 아닌 세 보기가 O, 답이 X.
+NEG_RE = re.compile(r'(옳지\s*않|아닌 것|틀린 것|거리가 먼|해당하지 않|맞지 않|적절하지 않|포함되지 않|부적절한 것)')
 
 
 def page_range(text):
@@ -51,6 +54,14 @@ def load():
             page = q.get('page')
             if not isinstance(page, int) or not (lo <= page <= hi):
                 problems.append(f'{tag}: 쪽수 {page!r}가 장 범위 {data.get("pages")} 밖입니다')
+            judge = q.get('j')
+            if NEG_RE.search(str(q.get('q', ''))):
+                if not isinstance(judge, str) or not judge.strip().endswith('?') or len(judge) > 60:
+                    problems.append(f'{tag}: 부정형 문제에는 60자 이하의 긍정 판정 질문(j, ?로 끝남)이 필요합니다')
+                elif NEG_RE.search(judge):
+                    problems.append(f'{tag}: 판정 질문(j)은 긍정형이어야 합니다')
+            elif judge is not None:
+                problems.append(f'{tag}: 부정형이 아닌 문제에 판정 질문(j)이 있습니다')
             norm = re.sub(r'\s+', '', str(q.get('q', '')))
             if norm in seen:
                 problems.append(f'{tag}: 같은 장 안에 같은 문제가 있습니다')
@@ -227,7 +238,8 @@ def build(chapters, terms=()):
         for number, q in enumerate(c['questions'], 1):
             choices, answer = balanced(c, number, q)
             questions.append({'번호': number, '문제': q['q'], '선택지': choices, '회차': n,
-                              '과목번호': SUBJECTS.index(subject) + 1, '과목': subject, '정답': answer})
+                              '과목번호': SUBJECTS.index(subject) + 1, '과목': subject, '정답': answer,
+                              **({'판정': q['j']} if q.get('j') else {})})
             body = mark_terms(html.escape(q['e']).replace('\n', '<br>'), terms)
             ref = f'교재 {q["page"]}쪽 · {html.escape(c["label"])} {html.escape(c["title"])}'
             explain[f'{YEAR}|{SHORT}|{n}|{subject}|{number}'] = {

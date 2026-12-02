@@ -67,13 +67,17 @@ try:
         report['cases'].append('explanation terms resolve through the 3급 glossary')
         page.screenshot(path=str(OUT / 'ssm-summary-v574.png'), full_page=True)
         # v5.75: 선택과목 — 기본 항해, 산업안전관리는 접고 모의시험에서 빠지며 항해는 3급 항해사 기출로.
-        page.evaluate("currentMode='past-menu'; mdSsmHome()")
-        page.wait_for_function("!!document.body.innerText.match(/선택과목/)")
+        # v5.78: 모의시험·장 목록은 첫 화면 메뉴 아래 화면으로.
+        page.evaluate("currentMode='past-menu'; mdSsmMock()")
+        page.wait_for_function("document.querySelectorAll('.past-allyears-subj-check').length>0")
         checks = page.evaluate("[...document.querySelectorAll('.past-allyears-subj-check')].map(c=>c.value)")
         assert '산업안전관리' not in checks and len(checks) == 4, checks
+        page.evaluate("mdSsmChapters()")
+        page.wait_for_function("!!document.querySelector('.ssm-ch')")
         assert page.locator('#app details').count() == 1
         report['cases'].append('elective 항해 (default): mock covers the 4 common subjects, 산업안전관리 folded away')
-        page.get_by_role('button', name="3급 항해사 기출 '항해' 과목 열기").click()
+        page.evaluate("mdSsmMenu()")
+        page.get_by_role('button', name="항해 문제만 풀기").click()
         page.wait_for_function("pastSubjectId==='navi3'&&document.querySelectorAll('.past-allyears-subj-check').length>0")
         picked = page.evaluate("[...document.querySelectorAll('.past-allyears-subj-check')].filter(c=>c.checked).map(c=>c.value)")
         assert picked == ['항해'], picked
@@ -81,7 +85,11 @@ try:
         page.evaluate("mdSsmHome()")
         page.wait_for_function("!!document.body.innerText.match(/선택과목/)")
         page.evaluate("mdSsmSetElective('산업안전관리')")
+        page.evaluate("mdSsmMock()")
+        page.wait_for_function("document.querySelectorAll('.past-allyears-subj-check').length>0")
         checks = page.evaluate("[...document.querySelectorAll('.past-allyears-subj-check')].map(c=>c.value)")
+        page.evaluate("mdSsmChapters()")
+        page.wait_for_function("!!document.querySelector('.ssm-ch')")
         assert '산업안전관리' in checks and page.locator('#app details').count() == 0, checks
         page.evaluate("mdSsmSetElective('항해')")
         report['cases'].append('choosing 산업안전관리 brings it back into the mock and chapter list')
