@@ -9,8 +9,9 @@
 (function(global){
   'use strict';
   const W=()=>global.__mdSsmWritten;
-  const KEY='md-ssm-cards-v576';
-  const PLAN_KEY='md-ssm-daily-v578';
+  // v5.81: 'md_'로 시작해야 Drive 동기화·백업에 들어간다(옛 이름 기록은 ssm-written.js가 옮긴다).
+  const KEY='md_ssm_cards_v1';
+  const PLAN_KEY='md_ssm_daily_v1';
   const INTERVALS=[1,3,7,21,60];
   const PLANS={
     short:{label:'짧게',review:8,num:4,navDue:4,navNew:3,cards:4},
@@ -41,6 +42,8 @@
     const box=ok?Math.min(prev.box+1,INTERVALS.length-1):0;
     const rec={box,due:today()+(ok?INTERVALS[box]:1),seen:(prev.seen||0)+1,last:today()};
     const first=old?old.first:today();if(first!=null)rec.first=first;
+    // v5.81: 헷갈린(틀린) 횟수 — '자주 헷갈린 카드'로 모아 다시 본다.
+    const miss=(Number(prev.miss)||0)+(ok?0:1);if(miss)rec.miss=miss;
     map[k]=rec;save(map);
   }
   function markSeen(n,num){const map=load();map[`qs:${n}:${num}`]=today();save(map)}
@@ -264,12 +267,77 @@
     if(years.length&&typeof ensurePastExplainForYears==='function'){try{await ensurePastExplainForYears(years)}catch(error){}}
     return {due:due.map(q=>({type:'nav',q,review:true,shuffled:true})),fresh:fresh.map(q=>({type:'nav',q}))};
   }
+  // ── v5.81: 하던 학습 저장 — 단계를 넘길 때마다 저장하고, 닫았다가 같은 날 '이어서 하기'로 같은 자리부터.
+  // 진행 중인 한 판은 이 기기에만 둔다(이름이 md_로 시작하지 않아 동기화하지 않음). 카드·문제 기록은 바로 동기화된다.
+  const SESSION_KEY='md-ssm-session-v581';
+  const refOut=r=>r?{n:r.n,part:r.part,i:r.i}:null;
+  const factOut=f=>f?{n:f.n,part:f.part,i:f.i,k:f.k,j:f.j}:null;
+  function packStep(st){
+    const o={type:st.type};
+    ['mode','k','of','kind','shuffled','order','n','num','truth','shown','choices','answer','review'].forEach(x=>{if(st[x]!==undefined)o[x]=st[x]});
+    if(st.ref)o.ref=refOut(st.ref);
+    if(st.fact)o.fact=factOut(st.fact);
+    if(st.alt)o.alt={num:st.alt.num,src:factOut(st.alt.src)};
+    if(st.picks)o.picks=st.picks.map(p=>p?{num:p.num,src:factOut(p.src)}:null);
+    if(st.type==='nav')o.nav=navKey(st.q);
+    return o;
+  }
+  function refIn(o){if(!o)return null;const c=W().chapterOf(o.n),item=c&&(c[o.part]||[])[o.i];return item?{n:o.n,part:o.part,i:o.i,item}:null}
+  function factIn(o){if(!o)return null;const c=W().chapterOf(o.n),f=c&&(c.facts||[]).find(x=>x.part===o.part&&x.i===o.i&&x.k===o.k&&x.j===o.j);return f?{...f,n:o.n}:null}
+  function saveSession(){
+    if(!S)return;
+    const cur=S.steps[S.idx],idx=cur&&S.answers[S.idx]?S.idx+1:S.idx;
+    if(idx>=S.steps.length){clearSession();return}
+    const cards={};Object.entries(S.cards).forEach(([k,r])=>{cards[k]={recall:r.recall,wrong:r.wrong,settled:!!r.settled}});
+    const answers={};Object.entries(S.answers).forEach(([k,a])=>{answers[k]={ok:!!a.ok}});
+    try{localStorage.setItem(SESSION_KEY,JSON.stringify({v:1,day:today(),after:S.after,idx,steps:S.steps.map(packStep),cards,answers}))}catch(error){}
+  }
+  function clearSession(){try{localStorage.removeItem(SESSION_KEY)}catch(error){}}
+  function savedSession(){
+    try{
+      const v=JSON.parse(localStorage.getItem(SESSION_KEY)||'null');
+      if(!v||v.v!==1||!Array.isArray(v.steps)||typeof v.idx!=='number')return null;
+      if(v.day!==today()){clearSession();return null}
+      return v.idx<v.steps.length?v:null;
+    }catch(error){return null}
+  }
+  async function resumeSession(){
+    const w=W(),saved=savedSession();
+    if(!saved){showToast('이어서 할 학습이 없습니다.');w.renderHome();return}
+    if(!await w.loadData()){showToast('데이터를 불러오지 못했습니다.');return}
+    let navMap=new Map();
+    if(saved.steps.some(o=>o.type==='nav')){
+      if(typeof renderPastLoading==='function')renderPastLoading('하던 학습을 불러오는 중입니다');
+      const all=await loadNavigation();all.forEach(q=>navMap.set(navKey(q),q));
+      const years=[...new Set(saved.steps.filter(o=>o.type==='nav').map(o=>(navMap.get(o.nav)||{})._year).filter(Boolean))];
+      if(years.length&&typeof ensurePastExplainForYears==='function'){try{await ensurePastExplainForYears(years)}catch(error){}}
+    }
+    const steps=[];
+    for(const o of saved.steps){
+      const st={...o};delete st.nav;
+      if(o.ref&&!(st.ref=refIn(o.ref)))return broken();
+      if(o.fact&&!(st.fact=factIn(o.fact)))return broken();
+      if(o.alt)st.alt={num:o.alt.num,src:factIn(o.alt.src)};
+      if(o.picks)st.picks=o.picks.map(p=>p?{num:p.num,src:factIn(p.src)}:null);
+      if(o.type==='nav'&&!(st.q=navMap.get(o.nav)))return broken();
+      if(o.type==='q'&&!qOfStep(st))return broken();
+      steps.push(st);
+    }
+    const last={};steps.forEach((st,i)=>{if(st.ref)last[refKey(st.ref)]=i});
+    const cards={};Object.entries(saved.cards||{}).forEach(([k,r])=>{const st=steps.find(x=>x.ref&&refKey(x.ref)===k);if(st)cards[k]={ref:st.ref,recall:r.recall,wrong:r.wrong||0,settled:!!r.settled}});
+    const answers={};Object.entries(saved.answers||{}).forEach(([k,a])=>{answers[k]={ok:!!a.ok,marks:[]}});
+    S={steps,idx:saved.idx,after:saved.after,last,cards,answers,revealed:new Set(),open:false,marks:[],cursor:0};
+    ended=false;lastAfter=saved.after;
+    render();
+    function broken(){clearSession();showToast('하던 학습을 다시 만들 수 없어 새로 시작합니다.');w.renderHome()}
+  }
   function begin(steps,after){
     steps=steps.filter(s=>!(s.type==='q'||s.type==='nav')||qOfStep(s));
     if(!steps.length){showToast('학습할 내용이 없습니다.');W().renderHome();return}
     const last={};steps.forEach((s,i)=>{if(s.ref)last[refKey(s.ref)]=i});
     S={steps,idx:0,after,last,cards:{},answers:{},revealed:new Set(),open:false,marks:[],cursor:0};
     ended=false;lastAfter=after;
+    saveSession();
     render();
   }
   async function chapterSession(n){
@@ -351,7 +419,11 @@
       '.ssm-today-counts{font-size:15px;color:#334155;margin:6px 0 14px}.ssm-today-counts .dot{margin:0 8px;color:#94A3B8}',
       '.ssm-start{width:100%;margin:0;padding:15px;font-size:17px;font-weight:900}',
       '.ssm-learned{margin-top:14px;font-size:12px;color:#64748B;font-weight:700}',
-      '.ssm-learned-bar{height:6px;background:#E2E8F0;border-radius:6px;margin-top:6px;overflow:hidden}.ssm-learned-bar i{display:block;height:100%}',
+      '.ssm-learned-bar{height:6px;background:#E2E8F0;border-radius:6px;margin-top:6px;overflow:hidden}.ssm-learned-bar i{display:block;height:6px}',
+      '.ssm-learned b{color:#0F172A}.ssm-learned-note{font-size:11px;color:#94A3B8;font-weight:600;margin-top:5px}',
+      '.ssm-record{margin-top:8px;font-size:13px;color:#334155;font-weight:700;display:flex;flex-wrap:wrap;align-items:center;gap:2px}.ssm-record .dot{margin:0 8px;color:#94A3B8}',
+      '.ssm-linkbtn{display:block;margin:10px auto 0;border:0;background:transparent;font:inherit;font-size:13px;font-weight:700;color:#475569;text-decoration:underline;cursor:pointer}',
+      '.ssm-linkbtn.inline{display:inline;margin:0;padding:0;color:#B45309;font-size:13px}',
     ].join('');
     document.head.appendChild(st);
   }
@@ -621,6 +693,7 @@
     if(cur&&cur.type!=='read'&&!(cur.type==='recall')&&!S.answers[i])return;
     if(cur&&cur.ref&&S.last[refKey(cur.ref)]===i)settle(cur.ref);
     S.idx++;S.revealed=new Set();S.open=false;S.marks=[];S.cursor=0;
+    saveSession();
     render();
   }
   function renderEnd(){
@@ -647,7 +720,7 @@
         ${after.kind==='chapter'?`<button type="button" class="btn btn-outline" style="${outline}" onclick="mdSsmShowSummary(${after.n})">이 장 핵심 정리 보기</button>`:''}
       </div>`;
     app.innerHTML=topBar(true)+`<div class="ssm-main">${body}</div><div class="ssm-bar"><div class="ssm-bar-in">${btn('마치기','mdSsmConceptQuit()','','Enter')}</div></div>`;
-    S=null;ended=true;
+    S=null;ended=true;clearSession();
     if(typeof window.scrollTo==='function')window.scrollTo(0,0);
   }
   function retry(){
@@ -656,7 +729,7 @@
   }
   // 닫기·마치기: 장 목록에서 들어온 장 학습이면 장 목록(그 장 자리)으로, 아니면 3급 첫 화면으로.
   function quit(){
-    if(S){Object.values(S.cards).forEach(r=>settle(r.ref));S=null}
+    if(S){Object.values(S.cards).forEach(r=>settle(r.ref));saveSession();S=null}
     ended=false;
     if(global.MDEnglishWordPopup)global.MDEnglishWordPopup.hide();
     const after=lastAfter||{};lastAfter=null;
@@ -704,30 +777,69 @@
   }).observe(app,{childList:true});
 
   // ── 첫 화면: 오늘 할 것 ──
+  // v5.81: 공부한 기록을 보이게 — 배운 카드(한 번이라도 본 것)와 익힌 카드(다음 날 이후 복습까지 맞힌 것),
+  // 내일 복습할 양, 자주 헷갈린 카드(두 번 이상 헷갈림·틀림).
+  const studiedCount=c=>{const map=load();return itemsOf(c).filter(r=>map[refKey(r)]).length};
+  const dueCountOf=c=>{const map=load(),t=today();return itemsOf(c).filter(r=>{const x=map[refKey(r)];return x&&x.due<=t}).length};
+  function weakRefs(){
+    const map=load(),out=[];
+    activeChapters().forEach(c=>itemsOf(c).forEach(r=>{const x=map[refKey(r)];if(x&&(Number(x.miss)||0)>=2)out.push({r,miss:Number(x.miss)||0,box:x.box})}));
+    return out.sort((a,b)=>b.miss-a.miss||a.box-b.box).map(x=>x.r);
+  }
+  async function weakSession(){
+    const w=W();if(!await w.loadData()){showToast('데이터를 불러오지 못했습니다.');return}
+    const refs=weakRefs().slice(0,12);
+    if(!refs.length){showToast('자주 헷갈린 카드가 없습니다.');w.renderHome();return}
+    begin(reviewSteps(refs,[]),{kind:'weak',title:'자주 헷갈린 카드'});
+  }
+  function recordStats(){
+    const map=load(),t=today();let total=0,studied=0,learned=0,tomorrow=0;
+    activeChapters().forEach(c=>itemsOf(c).forEach(r=>{
+      total++;const x=map[refKey(r)];if(!x)return;
+      studied++;if(x.box>=1)learned++;if(x.due===t+1)tomorrow++;
+    }));
+    return {total,studied,learned,tomorrow,weak:weakRefs().length};
+  }
   function homeCard(){
     ensureStyle();
-    const w=W(),map=load(),key=planKey();
+    const w=W(),key=planKey();
     const T=todayPlan(false),review=T.review+T.facts.length,nav=T.navDue+T.navNew;
-    const total=activeChapters().reduce((s,c)=>s+itemsOf(c).length,0);
-    const learned=activeChapters().reduce((s,c)=>s+itemsOf(c).filter(r=>(map[refKey(r)]||{}).box>=1).length,0);
-    const pct=total?Math.round(learned/total*100):0;
+    const R=recordStats(),saved=savedSession();
+    const pctS=R.total?R.studied/R.total*100:0,pctL=R.total?R.learned/R.total*100:0;
     const any=review||nav||T.cards;
     const seg=Object.entries(PLANS).map(([k,p])=>`<button type="button" class="ssm-seg${k===key?' on':''}" aria-pressed="${k===key}" onclick="mdSsmConceptPlan('${k}')">${p.label}</button>`).join('');
     const counts=[`복습 <b>${review}</b>`,`새 카드 <b>${T.cards}</b>`,w.elective()==='항해'?`항해 <b>${nav}</b>`:''].filter(Boolean).join('<span class="dot">·</span>');
+    let main;
+    if(saved){
+      const left=saved.steps.length-saved.idx;
+      main=`<div class="ssm-today-min" style="font-size:22px">하던 학습이 있습니다</div><div class="ssm-today-counts">${w.esc((saved.after&&saved.after.title)||'개념 학습')} · 남은 ${left}단계</div>
+        <button type="button" class="btn btn-accent ssm-start" style="background:${w.color()};border-color:${w.color()}" onclick="mdSsmConceptResume()">이어서 하기</button>
+        <button type="button" class="ssm-linkbtn" onclick="mdSsmConceptDiscard()">이어서 하지 않고 오늘 할 것 새로 시작</button>`;
+    }else if(any){
+      main=`<div class="ssm-today-min">약 ${minutesOf(T)}분</div><div class="ssm-today-counts">${counts}</div>
+        <button type="button" class="btn btn-accent ssm-start" style="background:${w.color()};border-color:${w.color()}" onclick="mdSsmConceptToday()">시작</button>`;
+    }else{
+      main=`<div class="ssm-today-min" style="font-size:20px">오늘 분량을 다 했습니다</div><div class="ssm-today-counts">${R.tomorrow?`내일 복습 ${R.tomorrow}장이 준비돼 있습니다.`:'내일 복습이 준비되면 여기에 나옵니다.'}</div>
+        <button type="button" class="btn btn-outline ssm-start" style="border-color:${w.color()};color:${w.color()}" onclick="mdSsmConceptToday(true)">조금 더 하기</button>`;
+    }
+    const record=[R.tomorrow?`내일 복습 ${R.tomorrow}장`:'',R.weak?`<button type="button" class="ssm-linkbtn inline" onclick="mdSsmConceptWeak()">자주 헷갈린 카드 ${R.weak}장 모아 보기</button>`:''].filter(Boolean).join('<span class="dot">·</span>');
     return `<div class="card ssm-today" style="border-top:3px solid ${w.color()}">
       <div class="ssm-today-hd"><span>오늘 할 것</span><div class="ssm-segs" role="group" aria-label="하루 분량">${seg}</div></div>
-      ${any?`<div class="ssm-today-min">약 ${minutesOf(T)}분</div><div class="ssm-today-counts">${counts}</div>
-        <button type="button" class="btn btn-accent ssm-start" style="background:${w.color()};border-color:${w.color()}" onclick="mdSsmConceptToday()">시작</button>`:
-        `<div class="ssm-today-min" style="font-size:20px">오늘 분량을 다 했습니다</div><div class="ssm-today-counts">내일 복습이 준비되면 다시 알려 드려요.</div>
-        <button type="button" class="btn btn-outline ssm-start" style="border-color:${w.color()};color:${w.color()}" onclick="mdSsmConceptToday(true)">조금 더 하기</button>`}
-      <div class="ssm-learned"><span>익힌 카드 ${learned} / ${total}장</span><div class="ssm-learned-bar"><i style="width:${pct}%;background:${w.color()}"></i></div></div>
+      ${main}
+      <div class="ssm-learned"><span>배운 카드 <b>${R.studied}</b> / ${R.total}장 · 익힌 카드 <b>${R.learned}</b>장</span>
+        <div class="ssm-learned-bar"><i style="width:${pctS}%;background:${w.color()};opacity:.35"></i><i style="width:${pctL}%;background:${w.color()};margin-top:-6px"></i></div>
+        <div class="ssm-learned-note">익힌 카드 = 다음 날 이후 복습에서도 떠올린 카드</div>
+        ${record?`<div class="ssm-record">${record}</div>`:''}</div>
     </div>`;
   }
 
-  global.__mdSsmConcept={session:()=>S,homeCard,learnedCount,dueRefs,dailyFacts,pickFacts,nextChapter,unseenRefs,todayPlan,minutesOf,load,KEY,PLAN_KEY,PLANS,INTERVALS,today,altNums,judgeSpec,truthOf,hideable};
+  global.__mdSsmConcept={session:()=>S,homeCard,learnedCount,studiedCount,dueCountOf,weakRefs,recordStats,savedSession,SESSION_KEY,dueRefs,dailyFacts,pickFacts,nextChapter,unseenRefs,todayPlan,minutesOf,load,KEY,PLAN_KEY,PLANS,INTERVALS,today,altNums,judgeSpec,truthOf,hideable};
   global.mdSsmConceptChapter=n=>chapterSession(n);
   global.mdSsmConceptToday=extra=>todaySession(extra===true);
   global.mdSsmConceptPlan=setPlan;
+  global.mdSsmConceptResume=()=>resumeSession();
+  global.mdSsmConceptDiscard=()=>{clearSession();todaySession(false)};
+  global.mdSsmConceptWeak=()=>weakSession();
   global.mdSsmConceptReveal=reveal;
   global.mdSsmConceptGrade=gradeCard;
   global.mdSsmConceptOpen=openChoices;

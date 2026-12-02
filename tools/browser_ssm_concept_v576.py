@@ -36,6 +36,18 @@ try:
         page.evaluate("mdSsmHome()")
         page.wait_for_function("!!document.querySelector('.ssm-today')")
         today = page.evaluate("__mdSsmConcept.today()")
+        # v5.81: 3급 기록은 md_로 시작하는 이름이라 Drive 동기화·백업에 들어가고, 옛 이름 기록은 옮겨 합친다.
+        page.evaluate(f"""(()=>{{localStorage.setItem('md-ssm-cards-v576',JSON.stringify({{'1:core:0':{{box:1,due:{today},seen:3,last:{today - 1}}},'1:core:1':{{box:0,due:{today + 1},seen:1,last:{today}}}}}));
+          localStorage.setItem('md_ssm_cards_v1',JSON.stringify({{'1:core:1':{{box:1,due:{today + 3},seen:2,last:{today}}}}}));localStorage.setItem('md-ssm-elective-v575','항해')}})()""")
+        page.reload()
+        page.wait_for_function("typeof mdSsmHome==='function'&&!!window.__mdSsmConcept")
+        moved = page.evaluate("[JSON.parse(localStorage.getItem('md_ssm_cards_v1')),localStorage.getItem('md-ssm-cards-v576'),localStorage.getItem('md_ssm_elective_v1'),isManagedStorageKey(__mdSsmConcept.KEY),isManagedStorageKey(__mdSsmWritten.ELECTIVE_KEY),isManagedStorageKey(__mdSsmConcept.SESSION_KEY)]")
+        assert moved[0]['1:core:0']['seen'] == 3 and moved[0]['1:core:1']['seen'] == 2 and moved[1] is None and moved[2] == '항해', moved
+        assert moved[3] and moved[4] and not moved[5], moved
+        page.evaluate("localStorage.removeItem(__mdSsmConcept.KEY)")
+        page.evaluate("mdSsmHome()")
+        page.wait_for_function("!!document.querySelector('.ssm-today')")
+        report['cases'].append('3급 records use md_ names so Drive sync and backups include them; old-name records are moved and merged')
         linked = page.evaluate("MD_SSM.chapters.reduce((s,c)=>s+[...c.core,...c.more].reduce((t,i)=>t+i.q.length,0)+c.rest.length,0)")
         total = page.evaluate("Object.keys(MD_PAST).filter(k=>k.includes('-ssm-')).reduce((s,k)=>s+MD_PAST[k].questions.length,0)")
         assert linked == total, (linked, total)
@@ -144,6 +156,7 @@ try:
         page.locator('#app .ssm-blank').first.wait_for()
         page.keyboard.press('Space'); page.keyboard.press('KeyO')
         report['cases'].append('recall shows blanks first, then 헷갈림/떠올림 (X/O keys)')
+        stop = page.evaluate("__mdSsmConcept.session().idx")
         page.locator('.ssm-close').click()
         # v5.79: 장 목록에서 들어간 장 학습은 닫으면 장 목록의 그 장 자리로 돌아온다.
         page.wait_for_function("document.querySelector('.ssm-ch.hl')?.dataset.ch==='1'")
@@ -154,7 +167,25 @@ try:
         cards = page.evaluate("JSON.parse(localStorage.getItem(__mdSsmConcept.KEY)||'{}')")
         assert cards['1:core:0']['due'] == today + 1 and cards['1:core:0']['box'] == 0 and cards['1:core:0']['first'] == today, cards
         assert cards['1:core:1']['due'] == today + 1, cards
+        assert cards['1:core:0']['miss'] == 1, cards
         report['cases'].append('closing keeps recalled cards; a shaky card or a missed check question brings the card back tomorrow')
+        # v5.81: 닫아도 하던 자리가 저장되어(새로 고침해도) '이어서 하기'로 같은 단계부터.
+        home = page.locator('.ssm-today').inner_text()
+        assert '하던 학습이 있습니다' in home and '이어서 하기' in home, home
+        assert '배운 카드 2' in home.replace('\n', ' '), home
+        page.reload()
+        page.wait_for_function("typeof mdSsmHome==='function'&&!!window.__mdSsmConcept")
+        page.evaluate("mdSsmHome()")
+        page.wait_for_function("!!document.querySelector('.ssm-today')")
+        page.get_by_role('button', name='이어서 하기', exact=True).click()
+        page.wait_for_function("!!document.querySelector('.ssm-top')")
+        assert page.evaluate("__mdSsmConcept.session().idx") == stop and page.evaluate("__mdSsmConcept.session().steps[__mdSsmConcept.session().idx].type") == 'recall'
+        page.locator('.ssm-close').click()
+        page.wait_for_function("!!document.querySelector('.ssm-ch')")
+        assert page.locator('.ssm-next', has_text='하던 학습 이어서 하기').count() == 1
+        report['cases'].append('a closed session is saved at its step and resumes there, even after reloading the app')
+        page.evaluate("localStorage.removeItem(__mdSsmConcept.SESSION_KEY);mdSsmMenu()")
+        page.wait_for_function("!!document.querySelector('.ssm-today')")
         # Review day: recall first, the changed question about the same card comes a batch later.
         page.evaluate("""(()=>{const C=__mdSsmConcept,t=C.today(),m={};MD_SSM.chapters.slice(0,4).forEach(c=>[...c.core.map((x,i)=>['core',i]),...c.more.map((x,i)=>['more',i])].forEach(([p,i])=>m[`${c.n}:${p}:${i}`]={box:0,due:t,seen:1,last:t-1,first:t-1}));localStorage.setItem(C.KEY,JSON.stringify(m));mdSsmMenu()})()""")
         plan = page.evaluate("(()=>{const T=__mdSsmConcept.todayPlan(false);return {review:T.review,facts:T.facts.map(f=>`${f.n}:${f.part}:${f.i}`),reviews:T.reviews.map(r=>`${r.n}:${r.part}:${r.i}`),navNew:T.navNew}})()")

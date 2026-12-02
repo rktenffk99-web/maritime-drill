@@ -52,9 +52,44 @@
   }
   global.mdSsmPlaceLabel=placeLabel;
 
+  // v5.81: 3급 학습 기록·설정은 'md_'로 시작하는 이름이어야 Drive 동기화와 백업에 들어간다.
+  // 예전 이름(md-ssm-…)으로 이 기기에만 남아 있던 기록을 새 이름으로 옮긴다(카드 기록은 합친다).
+  const KEY_MOVES=[['md-ssm-cards-v576','md_ssm_cards_v1',true],['md-ssm-elective-v575','md_ssm_elective_v1',false],
+    ['md-ssm-daily-v578','md_ssm_daily_v1',false],['md-ssm-tab-v579','md_ssm_tab_v1',false]];
+  function mergeCardMaps(base,extra){
+    const out=Object.assign({},base);
+    Object.entries(extra||{}).forEach(([k,v])=>{
+      const cur=out[k];
+      if(cur==null){out[k]=v;return}
+      if(typeof v==='number'||typeof cur==='number'){out[k]=Math.max(Number(cur)||0,Number(v)||0);return}
+      if(!v||typeof v!=='object')return;
+      const seenA=Number(cur.seen)||0,seenB=Number(v.seen)||0;
+      if(seenB>seenA||(seenB===seenA&&(Number(v.last)||0)>(Number(cur.last)||0)))out[k]=v;
+    });
+    return out;
+  }
+  function migrateKeys(){
+    KEY_MOVES.forEach(([from,to,merge])=>{
+      try{
+        const old=localStorage.getItem(from);if(old==null)return;
+        const cur=localStorage.getItem(to);
+        let next=old;
+        if(cur!=null){
+          if(!merge){localStorage.removeItem(from);return}
+          const a=JSON.parse(cur),b=JSON.parse(old);
+          if(!a||typeof a!=='object'||!b||typeof b!=='object')return;
+          next=JSON.stringify(mergeCardMaps(a,b));
+        }
+        if(next!==cur)localStorage.setItem(to,next);
+        if(localStorage.getItem(to)===next)localStorage.removeItem(from);
+      }catch(error){console.warn('[ssm] 학습 기록 이름을 옮기지 못했습니다',from,error)}
+    });
+  }
+  migrateKeys();
+
   // v5.75: 선택과목(항해·기관·산업안전관리 중 1). 항해를 고르면 산업안전관리는 접고,
-  // 항해는 3급 항해사 기출의 '항해' 과목으로 공부한다. 이 기기에만 저장.
-  const ELECTIVE_KEY='md-ssm-elective-v575';
+  // 항해는 3급 항해사 기출의 '항해' 과목으로 공부한다.
+  const ELECTIVE_KEY='md_ssm_elective_v1';
   const ELECTIVES=['항해','산업안전관리'];
   function elective(){
     try{const v=localStorage.getItem(ELECTIVE_KEY);if(ELECTIVES.includes(v))return v}catch(error){}
@@ -107,6 +142,7 @@
       '.ssm-chr .lb{flex:none;min-width:58px;font-size:12px;font-weight:900;color:var(--ssm-tc,#0369A1);padding-top:2px;line-height:1.5}'+
       '.ssm-chr .mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}.ssm-chr .tt{font-size:15px;font-weight:700;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}'+
       '.ssm-chr .pg{display:flex;align-items:center;gap:8px;font-size:11px;color:#64748B;font-weight:700}.ssm-chr .bar{flex:0 0 72px;height:5px;border-radius:5px;background:#E2E8F0;overflow:hidden}.ssm-chr .bar i{display:block;height:100%;background:var(--ssm-tc,#0369A1)}'+
+      '.ssm-chip-due{font-size:11px;font-weight:900;color:#1D4ED8;background:#DBEAFE;border-radius:999px;padding:1px 8px}'+
       '.ssm-chip-next{font-size:11px;font-weight:900;color:#B45309;background:#FEF3C7;border-radius:999px;padding:1px 8px}.ssm-chip-done{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:900;color:#047857}'+
       '.ssm-chs{flex:none;width:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:transparent;color:#475569;font:inherit;font-size:11px;font-weight:800;cursor:pointer;border-radius:10px}.ssm-chs:hover{background:#F1F5F9}'+
       '.ssm-ch-help{font-size:12px;color:#64748B;margin:8px 4px 6px;line-height:1.6;display:flex;align-items:center;gap:3px;flex-wrap:wrap}';
@@ -142,16 +178,18 @@
   }
   // v5.79: 장 목록 — 과목 탭으로 한 과목씩, 장은 한 줄(진행 막대·정리 아이콘), 맨 위에 '이어서'.
   // 장 학습·핵심 정리에서 돌아오면 같은 탭의 그 장 위치로.
-  const TAB_KEY='md-ssm-tab-v579';
+  const TAB_KEY='md_ssm_tab_v1';
   const SHORT_NAMES={'선박관계법규':'법규','해사안전관리론':'안전관리','해사안전경영론':'안전경영','선박자원관리론':'자원관리','산업안전관리':'산업안전'};
   function readTab(){try{return localStorage.getItem(TAB_KEY)||''}catch(error){return ''}}
   function saveTab(name){try{localStorage.setItem(TAB_KEY,name)}catch(error){}}
   const cardCount=c=>(c.core||[]).length+(c.more||[]).length;
   function chapterRow(c,next){
     const concept=global.__mdSsmConcept;
-    const cards=cardCount(c),done=concept?concept.learnedCount(c):0,pct=cards?Math.round(done/cards*100):0;
+    // v5.81: 막대는 배운 카드, '익힘'은 모든 카드를 다음 날 이후에도 떠올렸을 때, '복습 n'은 오늘 복습할 카드.
+    const cards=cardCount(c),done=concept?concept.studiedCount(c):0,learned=concept?concept.learnedCount(c):0,due=concept?concept.dueCountOf(c):0;
+    const pct=cards?Math.round(done/cards*100):0;
     const go=concept&&c.core?`mdSsmConceptChapter(${c.n})`:`mdSsmStartChapter(${c.n},'study')`;
-    const state=cards&&done===cards?`<span class="ssm-chip-done">${icon('checkCircle',14)} 완료</span>`:next&&next.n===c.n?'<span class="ssm-chip-next">다음</span>':'';
+    const state=[due?`<span class="ssm-chip-due">복습 ${due}</span>`:'',cards&&learned===cards?`<span class="ssm-chip-done">${icon('checkCircle',14)} 익힘</span>`:'',next&&next.n===c.n?'<span class="ssm-chip-next">다음</span>':''].join('');
     return `<div class="ssm-ch" data-ch="${c.n}">
         <button type="button" class="ssm-chr" onclick="${go}" aria-label="${esc(c.label)} ${esc(c.title)} 학습">
           <span class="lb">${esc(c.label)}</span>
@@ -167,19 +205,21 @@
     app.style.setProperty('--ssm-tc',color());
     const gColor=color(),pick=elective(),list=chapters(),concept=global.__mdSsmConcept;
     const subjects=SUBJECT_NAMES.filter(name=>list.some(c=>c.subject===name)&&(name!=='산업안전관리'||pick==='산업안전관리'));
-    const next=concept?concept.nextChapter():null;
+    const next=concept?concept.nextChapter():null,saved=concept&&concept.savedSession?concept.savedSession():null;
     const focused=focus?chapterOf(focus):null;
     let tab=(focused&&focused.subject)||readTab()||(next&&next.subject)||subjects[0];
     if(!subjects.includes(tab))tab=(next&&subjects.includes(next.subject))?next.subject:subjects[0];
     saveTab(tab);
     const tabs=subjects.map(name=>{
       const cs=list.filter(c=>c.subject===name),all=cs.reduce((t,c)=>t+cardCount(c),0);
-      const done=concept?cs.reduce((t,c)=>t+concept.learnedCount(c),0):0;
+      const done=concept?cs.reduce((t,c)=>t+concept.studiedCount(c),0):0;
       return `<button type="button" role="tab" class="ssm-tab${name===tab?' on':''}" aria-selected="${name===tab}" onclick="mdSsmChapterTab('${name}')"><b>${SHORT_NAMES[name]||esc(name)}</b><small>${cs.length}장 · ${all?Math.round(done/all*100):0}%</small></button>`;
     }).join('');
     app.innerHTML=`
       ${pageHead('mdSsmMenu()','3급 필기로','장별 학습 · 핵심 정리','')}
-      ${next?`<button type="button" class="ssm-next" style="border-color:${gColor}" onclick="mdSsmConceptChapter(${next.n})">
+      ${saved?`<button type="button" class="ssm-next" style="border-color:${gColor}" onclick="mdSsmConceptResume()">
+        <span class="k" style="color:${gColor}">하던 학습 이어서 하기</span><span class="t">${esc((saved.after&&saved.after.title)||'개념 학습')}</span><span class="s">남은 ${saved.steps.length-saved.idx}단계</span><span class="go" style="color:${gColor}">${icon('chevronRight',20)}</span></button>`:
+      next?`<button type="button" class="ssm-next" style="border-color:${gColor}" onclick="mdSsmConceptChapter(${next.n})">
         <span class="k" style="color:${gColor}">이어서 학습</span><span class="t">${esc(next.label)} ${esc(next.title)}</span><span class="s">${esc(next.subject)}</span><span class="go" style="color:${gColor}">${icon('chevronRight',20)}</span></button>`:''}
       <div class="ssm-tabs" role="tablist" aria-label="과목">${tabs}</div>
       <div class="card ssm-ch-card"><div class="ssm-ch-list">${list.filter(c=>c.subject===tab).map(c=>chapterRow(c,next)).join('')}</div>
@@ -386,5 +426,5 @@
       return result;
     };
   });
-  global.__mdSsmWritten={ID,SHORT,YEAR,SUBJECT_NAMES,TAB_KEY,loadData,placeLabel,relabelText,richLine,withTerms,itemHtml,ensureSummaryStyle,esc,color,chapterOf,chapters,examOf,usable,elective,renderHome,renderChapters,renderMock,renderSummary,startChapter};
+  global.__mdSsmWritten={ID,SHORT,YEAR,SUBJECT_NAMES,TAB_KEY,ELECTIVE_KEY,migrateKeys,mergeCardMaps,loadData,placeLabel,relabelText,richLine,withTerms,itemHtml,ensureSummaryStyle,esc,color,chapterOf,chapters,examOf,usable,elective,renderHome,renderChapters,renderMock,renderSummary,startChapter};
 })(window);
