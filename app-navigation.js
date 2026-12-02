@@ -182,7 +182,10 @@
     const compact=typeof currentMode!=='undefined'&&['pass-plan-session','past'].includes(currentMode);
     document.body.classList.toggle('md-question-screen',compact);
     const root=document.getElementById('app');
-    if(!root||!['select','prep','pass-plan','past-home','past-menu'].includes(currentMode)||root.querySelector('[data-past-resume]'))return;
+    // v5.79: 저장된 시험(이어 풀기) 카드는 맨 첫 화면(면허 종류 고르기)에서만 보여 준다.
+    // 다른 과목 화면 위에 끼어들어 뒤로 가기 버튼을 밀어내지 않게.
+    const onMain=currentMode==='select'&&(typeof selectedGroup==='undefined'||!selectedGroup);
+    if(!root||!onMain||root.querySelector('[data-past-resume]'))return;
     const saved=renderPastResumeCard();
     if(saved)root.insertAdjacentHTML('afterbegin',saved);
   }

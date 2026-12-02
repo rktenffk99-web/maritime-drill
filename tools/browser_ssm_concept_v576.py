@@ -72,7 +72,22 @@ try:
         assert neg_num
         page.evaluate("mdSsmChapters()")
         page.wait_for_function("!!document.querySelector('.ssm-ch')")
-        page.locator('.ssm-ch-main', has_text='선박의 입항 및 출항').first.click()
+        # v5.79: 장 목록은 과목 탭 하나씩, 장은 한 줄(진행 막대·정리 아이콘), 맨 위 '이어서 학습'.
+        assert page.locator('.ssm-tab').count() == 4 and page.locator('.ssm-tab.on', has_text='법규').count() == 1
+        assert page.locator('.ssm-ch').count() == page.evaluate("MD_SSM.chapters.filter(c=>c.subject==='선박관계법규').length")
+        assert page.locator('.ssm-next', has_text='이어서 학습').count() == 1
+        page.locator('.ssm-tab', has_text='안전경영').click()
+        assert page.locator('.ssm-ch').count() == page.evaluate("MD_SSM.chapters.filter(c=>c.subject==='해사안전경영론').length")
+        page.locator('.ssm-chs').nth(2).click()
+        page.wait_for_function("!!document.body.innerText.match(/꼭 외울 것/)")
+        page.locator('#app .text-nav').click()
+        page.wait_for_function("!!document.querySelector('.ssm-ch.hl')")
+        third = page.evaluate("MD_SSM.chapters.filter(c=>c.subject==='해사안전경영론')[2].n")
+        assert page.evaluate("document.querySelector('.ssm-ch.hl').dataset.ch") == str(third)
+        assert page.locator('.ssm-tab.on', has_text='안전경영').count() == 1
+        report['cases'].append('the chapter list shows one subject tab at a time, and the summary returns to the same tab and chapter')
+        page.locator('.ssm-tab', has_text='법규').click()
+        page.locator('.ssm-chr', has_text='선박의 입항 및 출항').first.click()
         page.wait_for_function("!!document.querySelector('.ssm-top')")
         steps = page.evaluate("__mdSsmConcept.session().steps.map(s=>s.type)")
         reads = [i for i, t in enumerate(steps) if t == 'read']
@@ -130,8 +145,12 @@ try:
         page.keyboard.press('Space'); page.keyboard.press('KeyO')
         report['cases'].append('recall shows blanks first, then 헷갈림/떠올림 (X/O keys)')
         page.locator('.ssm-close').click()
-        page.wait_for_function("!!document.querySelector('.ssm-today')")
+        # v5.79: 장 목록에서 들어간 장 학습은 닫으면 장 목록의 그 장 자리로 돌아온다.
+        page.wait_for_function("document.querySelector('.ssm-ch.hl')?.dataset.ch==='1'")
         assert page.evaluate("getComputedStyle(document.getElementById('md-app-toolbar')).display") != 'none'
+        report['cases'].append('closing a chapter started from the list returns to that chapter in the list')
+        page.evaluate("mdSsmMenu()")
+        page.wait_for_function("!!document.querySelector('.ssm-today')")
         cards = page.evaluate("JSON.parse(localStorage.getItem(__mdSsmConcept.KEY)||'{}')")
         assert cards['1:core:0']['due'] == today + 1 and cards['1:core:0']['box'] == 0 and cards['1:core:0']['first'] == today, cards
         assert cards['1:core:1']['due'] == today + 1, cards

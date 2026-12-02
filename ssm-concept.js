@@ -169,7 +169,7 @@
   }
 
   // ── 세션 만들기 ──
-  let S=null,ended=false;
+  let S=null,ended=false,lastAfter=null;
   function ssmQuestion(n,num){
     const w=W(),p=w.examOf(n);if(!p)return null;
     const q=p.questions.find(x=>Number(x['번호'])===Number(num));
@@ -262,7 +262,7 @@
     if(!steps.length){showToast('학습할 내용이 없습니다.');W().renderHome();return}
     const last={};steps.forEach((s,i)=>{if(s.ref)last[refKey(s.ref)]=i});
     S={steps,idx:0,after,last,cards:{},answers:{},revealed:new Set(),open:false,marks:[],cursor:0};
-    ended=false;
+    ended=false;lastAfter=after;
     render();
   }
   async function chapterSession(n){
@@ -595,10 +595,13 @@
     const last=global.__mdSsmConceptLast;if(!last||!last.shaky.length)return;
     begin(reviewSteps(last.shaky,[]),{kind:'retry',title:'헷갈린 카드 다시'});
   }
+  // 닫기·마치기: 장 목록에서 들어온 장 학습이면 장 목록(그 장 자리)으로, 아니면 3급 첫 화면으로.
   function quit(){
     if(S){Object.values(S.cards).forEach(r=>settle(r.ref));S=null}
     ended=false;
     if(global.MDEnglishWordPopup)global.MDEnglishWordPopup.hide();
+    const after=lastAfter||{};lastAfter=null;
+    if(after.kind==='chapter'&&typeof W().renderChapters==='function'){W().renderChapters(after.n);return}
     W().renderHome();
   }
   // 문제 신고: 앱 공통 신고 창을 쓰되, 신고 내용은 이 화면의 문제에서 만든다.

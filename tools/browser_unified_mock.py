@@ -132,6 +132,7 @@ try:
         wait_plan(page, tab='mock')
         assert page.evaluate('__mdExamSessions.list().some(s=>s.state.idx===50)')
         expected['exposure'] = page.evaluate("localStorage.getItem('md_mock_exposure_v1')")
+        page.evaluate("()=>selectGroup(null)")  # v5.79: 이어 풀기 카드는 첫 화면에만
         page.locator('[data-past-resume]').filter(has_text='50/125').locator('button[onclick^="resumePastProgress("]').click()
         page.wait_for_function("currentMode==='past'&&pastIdx===50")
         assert snapshot(page) == expected

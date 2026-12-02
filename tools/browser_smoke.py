@@ -58,6 +58,8 @@ def check_mock_keyboard_context(page):
         assert page.evaluate('currentMode') == 'pass-plan'
         saved = page.evaluate('getPastProgress().state')
         assert saved['idx'] == before['idx'] and saved['answers'] == before['answers']
+        assert page.locator('[data-past-resume]').count() == 0  # v5.79: 플랜 화면에는 이어 풀기 카드가 없다
+        page.evaluate("()=>selectGroup(null)")  # v5.79: 이어 풀기 카드는 첫 화면에만
         page.locator('[data-past-resume] [onclick^="resumePastProgress("]').click()
         page.wait_for_function("currentMode==='past'")
         assert snapshot() == before, f'{key} on save-and-exit did not preserve the paper'

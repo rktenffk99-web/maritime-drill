@@ -36,6 +36,7 @@ def progress(page):
 
 
 def resume(page, exam_id):
+    page.evaluate("()=>selectGroup(null)")  # v5.79: 이어 풀기 카드는 첫 화면에만
     page.locator(f'[data-past-resume="{exam_id}"] button[onclick^="resumePastProgress("]').click()
     page.wait_for_function("id=>currentMode==='past'&&pastProgressId===id", arg=exam_id)
 
@@ -117,7 +118,8 @@ try:
         assert first != second
         prefix = page.evaluate('__mdExamSessions.PREFIX')
         first_key, second_key = prefix + first, prefix + second
-        page.evaluate('renderSubjectSelect()')
+        page.evaluate("()=>selectGroup(null)")  # v5.79: 이어 풀기 카드는 첫 화면에만
+        page.wait_for_function("document.querySelectorAll('[data-past-resume]').length===2")
         assert page.locator('[data-past-resume]').count() == 2
         assert page.locator('.md-exam-delete').count() == 2
         button = page.locator(f'[data-past-resume="{first}"] .md-exam-delete')

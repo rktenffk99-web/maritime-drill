@@ -19,6 +19,7 @@ report={'cases':[],'page_errors':[]}
 def snapshot(page):
     return page.evaluate('''() => ({id:pastProgressId,questions:pastQueue.map(q=>[pqid(q),q['문제'],q['선택지'],q['정답'],q._mockHintViewed===true]),answers:pastAnswers.slice(),idx:pastIdx})''')
 def resume(page,id):
+    page.evaluate("()=>selectGroup(null)")  # v5.79: 이어 풀기 카드는 첫 화면에만
     page.locator(f'[data-past-resume="{id}"] button[onclick^="resumePastProgress("]').click()
     page.wait_for_function("id=>currentMode==='past'&&pastProgressId===id",arg=id)
 try:
@@ -57,6 +58,8 @@ try:
         page.get_by_role('button',name='저장하고 나가기',exact=True).click();wait_plan(page,tab='mock')
         print(name+': 50 correct answers, offline full browser close/reopen and reload PASS',flush=True)
         report['cases'].append(name+': 50/125 answers, offline full close/reopen, reload, exact content/choices/answers/cursor')
+    page.evaluate("()=>selectGroup(null)")  # v5.79: 이어 풀기 카드는 첫 화면에만
+    page.wait_for_function("document.querySelectorAll('[data-past-resume]').length===2")
     assert page.locator('[data-past-resume]').count()==2
     for paper in expected:
         resume(page,paper['id']);assert snapshot(page)==paper
