@@ -124,17 +124,24 @@
   }
   function unitPool(unit){
     const pool=[];
-    W().chapters().forEach(c=>(c.facts||[]).forEach(f=>{if(f.unit===unit)pool.push({num:f.num,n:c.n})}));
+    W().chapters().forEach(c=>(c.facts||[]).forEach(f=>{if(f.unit===unit)pool.push({num:f.num,n:c.n,f:{...f,n:c.n}})}));
     return pool;
   }
-  function altNums(fact,count){
+  // 바꿔 넣을 숫자: 같은 단위의 다른 장 기준 먼저(어디서 나온 숫자인지 src로 기억 — 해설에 쓴다),
+  // 모자라면 만든 숫자(src 없음).
+  // 크기가 가까운 숫자일수록 헷갈린다: 다른 장의 같은 단위 숫자 가운데 크기가 가까운 것들에서 고른다.
+  function altPicks(fact,count){
     const v=numValue(fact.num),seen=new Set([v]),out=[];
-    const pool=shuffle(unitPool(fact.unit)).sort((a,b)=>(a.n===fact.n)-(b.n===fact.n));
-    pool.forEach(p=>{const x=numValue(p.num);if(out.length<count&&!seen.has(x)){seen.add(x);out.push(p.num)}});
+    const gap=x=>fact.unit==='연도'?Math.abs(x-v):Math.abs(Math.log(Math.max(x,1e-6))-Math.log(Math.max(v,1e-6)));
+    const uniq=[],took=new Set([v]);
+    shuffle(unitPool(fact.unit)).sort((a,b)=>(a.n===fact.n)-(b.n===fact.n)).forEach(p=>{const x=numValue(p.num);if(!took.has(x)&&x>0){took.add(x);uniq.push({p,x})}});
+    const close=uniq.sort((a,b)=>(a.p.n===fact.n)-(b.p.n===fact.n)||gap(a.x)-gap(b.x)).slice(0,Math.max(count*2,6));
+    shuffle(close).forEach(({p,x})=>{if(out.length<count&&!seen.has(x)){seen.add(x);out.push({num:p.num,src:p.f})}});
     const synth=fact.unit==='연도'?[v+10,v-10,v+4,v-4,v+20]:[v*2,v/2,v*3,v+1,v-1,v*10,v+2];
-    shuffle(synth).forEach(x=>{if(out.length<count&&x>0&&!seen.has(x)){seen.add(x);out.push(fmtNum(x,fact.num))}});
+    shuffle(synth).forEach(x=>{if(out.length<count&&x>0&&!seen.has(x)){seen.add(x);out.push({num:fmtNum(x,fact.num),src:null})}});
     return out.slice(0,count);
   }
+  const altNums=(fact,count)=>altPicks(fact,count).map(p=>p.num);
   const swapNum=(fact,num)=>fact.ans.replace(fact.num,num);
   function lineWith(fact,replacement){
     const c=W().chapterOf(fact.n),item=(c[fact.part]||[])[fact.i],segs=String(item.t[fact.k]).split('**');
@@ -193,8 +200,8 @@
     const facts=factsOf(c).filter(f=>f.part===ref.part&&f.i===ref.i);
     if(facts.length){
       const fact=facts[Math.floor(Math.random()*facts.length)];
-      const truth=Math.random()<0.5,alt=truth?null:altNums(fact,1)[0];
-      if(truth||alt)return [{type:'ox',ref,fact,truth,shown:truth?fact.ans:swapNum(fact,alt)}];
+      const truth=Math.random()<0.5,alt=truth?null:altPicks(fact,1)[0];
+      if(truth||alt)return [{type:'ox',ref,fact,truth,alt,shown:truth?fact.ans:swapNum(fact,alt.num)}];
     }
     const q=pickQuestion([ref],new Set(),load());
     return q?[{...q,kind:'review',shuffled:true}]:[];
@@ -232,9 +239,9 @@
     return steps;
   }
   function numStep(fact){
-    const alts=altNums(fact,3);if(alts.length<3)return null;
-    const choices=shuffle([fact.ans,...alts.map(a=>swapNum(fact,a))]);
-    return {type:'num',fact,choices,answer:choices.indexOf(fact.ans)};
+    const picks=altPicks(fact,3);if(picks.length<3)return null;
+    const opts=shuffle([{text:fact.ans,pick:null},...picks.map(p=>({text:swapNum(fact,p.num),pick:p}))]);
+    return {type:'num',fact,choices:opts.map(o=>o.text),picks:opts.map(o=>o.pick),answer:opts.findIndex(o=>!o.pick)};
   }
   async function loadNavigation(){
     if(W().elective()!=='항해'||typeof ensurePastDataForSubject!=='function')return [];
@@ -330,6 +337,10 @@
       '.ssm-ox.on{border-color:var(--ox);background:var(--ox);color:#fff}.ssm-ox[disabled]{cursor:default}',
       '.ssm-verdict{font-size:12px;font-weight:800;margin-top:3px}',
       '.ssm-fb{border-radius:14px}.ssm-fb .hd{font-weight:900;font-size:15px;margin-bottom:6px}',
+      '.ssm-why{font-size:14px;line-height:1.7;color:#1F2937}.ssm-why-k{font-size:12px;font-weight:900;color:#475569;margin:10px 0 3px}.ssm-why-k:first-child{margin-top:2px}.ssm-why-k span{font-weight:700;color:#64748B;margin-left:4px}',
+      '.ssm-why-line{font-size:14px;line-height:1.7}.ssm-why-list{margin:0;padding-left:18px}.ssm-why-list li{margin:4px 0}.ssm-why-list .ssm-why-line{font-size:13px;color:#475569}',
+      '.ssm-why-num{font-weight:900;color:#0F172A}',
+      '.ssm-rel{margin-top:10px;border-top:1px dashed #CBD5E1;padding-top:8px}.ssm-rel summary{cursor:pointer;font-size:13px;font-weight:800;color:#334155}',
       '.ssm-report{display:block;margin:10px 0 0 auto;border:0;background:transparent;color:#64748B;font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}',
       // 첫 화면 '오늘 할 것'
       '.ssm-today-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;font-weight:800;margin-bottom:12px}',
@@ -472,17 +483,65 @@
       <button type="button" class="ssm-report" onclick="mdSsmConceptReport()">문제 신고</button></div>`:'';
     return {body:stepLine(chip,st.type==='nav'?'slate':st.kind==='review'?'soft':'',place)+main+fb,bar,keys};
   }
+  // ── 숫자 문제 해설: 이 카드의 기준(원문·교재 쪽), 다른 숫자가 실제로 나오는 곳, 관련 문제 해설 ──
+  function factSource(f){
+    const w=W(),c=f&&w.chapterOf(f.n),item=c&&(c[f.part]||[])[f.i];
+    return item?{c,item,line:w.richLine(item.t[f.k],new Set())}:null;
+  }
+  function plainText(html){return String(html||'').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ')}
+  function relatedExplain(fact){
+    const src=factSource(fact);if(!src||!global.MD_EXPLAIN)return '';
+    const keys=[`${fact.num}${fact.unit}`,`${fact.num} ${fact.unit}`,fact.ans];
+    for(const num of src.item.q||[]){
+      const q=ssmQuestion(fact.n,num);if(!q)continue;
+      const e=global.MD_EXPLAIN[`${q._year}|${q._short}|${q['회차']}|${q['과목']}|${q['번호']}`];
+      if(!e||!e.html)continue;
+      const text=plainText(`${q['문제']} ${q['선택지'].join(' ')} ${e.html}`);
+      if(fact.unit!=='연도'&&!keys.some(k=>text.includes(k)))continue;
+      if(fact.unit==='연도'&&!text.includes(fact.num))continue;
+      return `<details class="ssm-rel"><summary>이 기준이 나오는 문제의 해설</summary>
+        <div class="ssm-sub" style="margin:8px 0 6px">${W().esc(q['문제'])}</div><div style="font-size:14px;line-height:1.7">${e.html}</div></details>`;
+    }
+    return '';
+  }
+  const unitLabel=unit=>unit==='연도'?'년':unit;
+  function placeOf(src){return `${W().esc(src.c.subject)} · ${W().esc(src.c.label)} ${W().esc(src.c.title)}`}
+  function ruleHtml(fact){
+    const src=factSource(fact);if(!src)return '';
+    return `<div class="ssm-why-k">이 카드의 기준${src.item.p?` <span>교재 ${W().esc(src.item.p)}쪽</span>`:''}</div>
+      <div class="ssm-why-line"><b>${W().richLine(src.item.h,new Set())}</b> — ${src.line}</div>`;
+  }
+  function originHtml(num,unit,pick){
+    const w=W(),label=`<b class="ssm-why-num">${w.esc(num)}${w.esc(unitLabel(unit))}</b>`;
+    const src=pick&&pick.src&&factSource(pick.src);
+    if(!src)return `<li>${label} — 교재 카드에 없는, 헷갈리게 바꿔 넣은 숫자입니다.</li>`;
+    return `<li>${label} — ${placeOf(src)}<div class="ssm-why-line">${w.richLine(src.item.h,new Set())}: ${src.line}</div></li>`;
+  }
+  function oxWhy(st){
+    const f=st.fact,parts=[ruleHtml(f)];
+    if(!st.truth&&st.alt){
+      parts.push(`<div class="ssm-why-k">문장에 들어간 숫자</div><ul class="ssm-why-list">${originHtml(st.alt.num,f.unit,st.alt)}</ul>`);
+    }else{
+      const v=numValue(f.num),near=altPicks(f,6).filter(p=>p.src&&p.src.n!==f.n).sort((a,b)=>Math.abs(numValue(a.num)-v)-Math.abs(numValue(b.num)-v)).slice(0,2);
+      if(near.length)parts.push(`<div class="ssm-why-k">같은 단위라 헷갈리기 쉬운 다른 기준</div><ul class="ssm-why-list">${near.map(p=>originHtml(p.num,f.unit,p)).join('')}</ul>`);
+    }
+    parts.push(relatedExplain(f));
+    return `<div class="ssm-why">${parts.join('')}</div>`;
+  }
+  function numWhy(st,a){
+    const f=st.fact,rows=(st.picks||[]).map(p=>p?originHtml(p.num,f.unit,p):'').join('');
+    return `<div class="ssm-why">${ruleHtml(f)}<div class="ssm-why-k">다른 보기의 숫자가 나오는 곳</div><ul class="ssm-why-list">${rows}</ul>${relatedExplain(f)}</div>`;
+  }
   function oxView(st){
     const w=W(),a=S.answers[S.idx],seen=new Set();
     const {item,segs}=lineWith(st.fact,st.shown);
     const line=w.richLine(segs.join('**'),seen);
-    const right=a?w.richLine(item.t[st.fact.k],new Set()):'';
     const body=stepLine('복습 · 숫자 바꾼 O·X','amber',where(st.ref.n))+`<div class="card" style="border-top:3px solid var(--ssm-c)">${tagHtml(st.ref.part)}
         <div class="ssm-h" style="font-size:16px">${w.richLine(item.h,seen)}</div>
         <div style="font-size:17px;line-height:1.7;margin:6px 0 4px">${line}</div>
         <div class="ssm-sub" style="margin:0">이 문장이 맞으면 O, 틀리면 X</div></div>
-      ${a?`<div class="card ssm-fb" style="background:${a.ok?'#F0FDF4':'#FEF2F2'}"><div class="hd" style="color:${a.ok?'#065F46':'#991B1B'}">${a.ok?'정답':'오답'} — 이 문장은 ${st.truth?'맞습니다':'틀렸습니다'}</div>
-        <div style="font-size:14px;line-height:1.7">카드 원문: ${right}</div></div>`:''}`;
+      ${a?`<div class="card ssm-fb" style="background:${a.ok?'#F0FDF4':'#FEF2F2'}"><div class="hd" style="color:${a.ok?'#065F46':'#991B1B'}">${a.ok?'정답':'오답'} — 이 문장은 ${st.truth?'맞습니다':`틀렸습니다 (${w.esc(st.alt?st.alt.num+unitLabel(st.fact.unit):'')} → ${w.esc(st.fact.num+unitLabel(st.fact.unit))})`}</div>
+        ${oxWhy(st)}</div>`:''}`;
     if(a)return {body,bar:btn('다음','mdSsmConceptNext()','','Space'),keys:{next:advance}};
     return {body,bar:btn('O','mdSsmConceptOx(true)','green big','O')+btn('X','mdSsmConceptOx(false)','red big','X'),keys:{o:()=>ox(true),x:()=>ox(false)}};
   }
@@ -499,7 +558,7 @@
         <div class="ssm-h" style="font-size:16px">${w.richLine(item.h,new Set())}</div>
         <div style="font-size:17px;line-height:1.7;margin:6px 0 2px">${line}</div>
         <div class="ssm-sub">빈칸에 들어갈 기준은? 비슷한 숫자가 다른 장에도 나옵니다.</div>${choices}</div>
-      ${a?`<div class="card ssm-fb" style="background:${a.ok?'#F0FDF4':'#FEF2F2'}"><div class="hd" style="color:${a.ok?'#065F46':'#991B1B'};margin:0">${a.ok?'정답':'오답'} — ${w.esc(st.fact.ans)}</div></div>`:''}`;
+      ${a?`<div class="card ssm-fb" style="background:${a.ok?'#F0FDF4':'#FEF2F2'}"><div class="hd" style="color:${a.ok?'#065F46':'#991B1B'}">${a.ok?'정답':'오답'} — ${w.esc(st.fact.ans)}</div>${numWhy(st,a)}</div>`:''}`;
     if(a)return {body,bar:btn('다음','mdSsmConceptNext()','','Space'),keys:{next:advance}};
     if(hide)return {body,bar:btn('보기 열기','mdSsmConceptOpen()','','Space'),keys:{next:openChoices}};
     return {body,bar:waitBtn('보기를 고르세요','1~4'),keys:{choose:d=>answer(d)}};
