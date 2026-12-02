@@ -79,6 +79,7 @@ try:
         page.get_by_role('button', name='시험 목록으로', exact=True).click()
         page.wait_for_function("currentMode==='select'")
         page.evaluate('()=>{ensurePastExplainForYears=window.__testOriginalExplain}')
+        page.evaluate("()=>selectGroup(null)")  # v5.79: 이어 풀기 카드는 첫 화면에만
         page.locator('[data-past-resume] button[onclick^="resumePastProgress("]').first.click()
         page.wait_for_function("currentMode==='past'&&!__mdExamStartGuard.isPending()")
         assert page.evaluate('__mdExamSessions.list().length') == 1

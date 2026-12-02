@@ -93,7 +93,23 @@
       '.ssm-ch-list{display:flex;flex-direction:column;gap:8px}.ssm-ch{display:flex;gap:6px}'+
       '.ssm-ch-main{flex:1;min-width:0;text-align:left;padding:11px 14px;border:1px solid #CBD5E1;border-radius:10px;background:#fff;font:inherit;font-size:14px;font-weight:700;color:var(--text);cursor:pointer;line-height:1.5}'+
       '.ssm-ch-main small{display:block;margin-top:3px;color:#64748B;font-weight:600;font-size:12px}'+
-      '.ssm-ch-side{flex:none;width:64px;border:1px solid #CBD5E1;border-radius:10px;background:#F8FAFC;font:inherit;font-size:13px;font-weight:800;color:#334155;cursor:pointer}';
+      '.ssm-ch-side{flex:none;width:64px;border:1px solid #CBD5E1;border-radius:10px;background:#F8FAFC;font:inherit;font-size:13px;font-weight:800;color:#334155;cursor:pointer}'+
+      // v5.79 장 목록
+      '.ssm-next{display:grid;grid-template-columns:1fr auto;grid-template-areas:"k go" "t go" "s go";align-items:center;width:100%;margin:0 0 12px;padding:12px 16px;border:2px solid;border-radius:14px;background:#fff;font:inherit;text-align:left;cursor:pointer;box-shadow:0 1px 3px rgba(15,23,42,.08)}'+
+      '.ssm-next .k{grid-area:k;font-size:12px;font-weight:900}.ssm-next .t{grid-area:t;font-size:16px;font-weight:800;color:var(--text);line-height:1.45}.ssm-next .s{grid-area:s;font-size:12px;color:#64748B}.ssm-next .go{grid-area:go;display:flex}'+
+      '.ssm-tabs{display:flex;gap:6px;margin:0 0 10px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.ssm-tabs::-webkit-scrollbar{display:none}'+
+      '.ssm-tab{flex:1 0 auto;min-width:76px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 10px;border:1px solid #CBD5E1;border-radius:12px;background:#fff;font:inherit;cursor:pointer;color:#334155}'+
+      '.ssm-tab b{font-size:14px;font-weight:800}.ssm-tab small{font-size:11px;color:#64748B;font-weight:700}'+
+      '.ssm-tab.on{background:var(--ssm-tc,#0369A1);border-color:var(--ssm-tc,#0369A1);color:#fff}.ssm-tab.on small{color:#E0F2FE}'+
+      '.ssm-ch-card{padding:6px 10px}.ssm-ch-card .ssm-ch-list{gap:0}.ssm-ch{display:flex;align-items:stretch;gap:4px;border-top:1px solid #EEF2F7}.ssm-ch:first-child{border-top:0}'+
+      '.ssm-ch.hl{animation:ssmhl 1.6s ease-out}@keyframes ssmhl{0%{background:#FEF3C7}100%{background:transparent}}'+
+      '.ssm-chr{flex:1;min-width:0;display:flex;gap:10px;align-items:flex-start;padding:11px 4px;border:0;background:transparent;font:inherit;text-align:left;cursor:pointer;color:var(--text)}'+
+      '.ssm-chr .lb{flex:none;min-width:58px;font-size:12px;font-weight:900;color:var(--ssm-tc,#0369A1);padding-top:2px;line-height:1.5}'+
+      '.ssm-chr .mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}.ssm-chr .tt{font-size:15px;font-weight:700;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}'+
+      '.ssm-chr .pg{display:flex;align-items:center;gap:8px;font-size:11px;color:#64748B;font-weight:700}.ssm-chr .bar{flex:0 0 72px;height:5px;border-radius:5px;background:#E2E8F0;overflow:hidden}.ssm-chr .bar i{display:block;height:100%;background:var(--ssm-tc,#0369A1)}'+
+      '.ssm-chip-next{font-size:11px;font-weight:900;color:#B45309;background:#FEF3C7;border-radius:999px;padding:1px 8px}.ssm-chip-done{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:900;color:#047857}'+
+      '.ssm-chs{flex:none;width:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:transparent;color:#475569;font:inherit;font-size:11px;font-weight:800;cursor:pointer;border-radius:10px}.ssm-chs:hover{background:#F1F5F9}'+
+      '.ssm-ch-help{font-size:12px;color:#64748B;margin:8px 4px 6px;line-height:1.6;display:flex;align-items:center;gap:3px;flex-wrap:wrap}';
     document.head.appendChild(st);
   }
   function pageHead(back,backLabel,title,sub){
@@ -115,9 +131,8 @@
     app.innerHTML=`
       ${pageHead('renderSubjectSelect()','과목 선택으로',`선박안전관리사 3급 <span style="font-size:14px;font-weight:600;color:var(--textDim)">· 필기</span>`,'')}
       ${concept?concept.homeCard():''}
-      ${typeof renderPastResumeCard==='function'?renderPastResumeCard(ID):''}
       <div class="card ssm-menu">
-        ${row('book','장별 학습 · 핵심 정리',`${activeList().length}개 장 · 장마다 카드 읽기, 확인 문제, 떠올리기`,'mdSsmChapters()')}
+        ${row('book','장별 학습 · 핵심 정리',(()=>{const nx=concept&&concept.nextChapter();return `${activeList().length}개 장${nx?` · 다음: ${esc(nx.label)} ${esc(nx.title)}`:' · 모두 익힘'}`})(),'mdSsmChapters()')}
         ${row('target','모의시험',`실제 시험처럼 과목당 ${PAST_MOCK_PER_SUBJECT}문항 · 과목 골라 전체 학습`,'mdSsmMock()')}
         ${pick==='항해'?row('compass','항해 문제만 풀기',"3급 항해사 기출 '항해' 과목만 몰아서",'mdSsmOpenNavigation()'):''}
         <div class="ssm-row static"><span class="ic" style="color:${gColor}">${icon('list',20)}</span><span class="tx"><b>선택과목</b><small>3급 이상 항해사·기관사 면허가 있으면 면제</small></span><span class="ssm-segs" role="group" aria-label="선택과목">${ELECTIVES.map(seg).join('')}</span></div>
@@ -125,33 +140,56 @@
       ${FOOTNOTE}`;
     if(typeof window.scrollTo==='function')window.scrollTo(0,0);
   }
-  function chapterRows(subject){
-    const gColor=color(),concept=global.__mdSsmConcept;
-    return chapters().filter(c=>c.subject===subject).map(c=>{
-      const p=examOf(c.n),count=p?p.questions.length:0;
-      const cards=(c.core||[]).length+(c.more||[]).length;
-      const done=concept?concept.learnedCount(c):0;
-      const go=concept&&c.core?`mdSsmConceptChapter(${c.n})`:`mdSsmStartChapter(${c.n},'study')`;
-      return `<div class="ssm-ch"><button type="button" class="ssm-ch-main" onclick="${go}"><span style="color:${gColor};font-weight:900">${esc(c.label)}</span> ${esc(c.title)}
-          <small>카드 ${cards}장 · 문제 ${count}개${done?` · 익힌 카드 ${done}/${cards}`:''}</small></button>
-        <button type="button" class="ssm-ch-side" onclick="mdSsmShowSummary(${c.n})" aria-label="${esc(c.label)} 핵심 정리">정리</button></div>`;
-    }).join('');
+  // v5.79: 장 목록 — 과목 탭으로 한 과목씩, 장은 한 줄(진행 막대·정리 아이콘), 맨 위에 '이어서'.
+  // 장 학습·핵심 정리에서 돌아오면 같은 탭의 그 장 위치로.
+  const TAB_KEY='md-ssm-tab-v579';
+  const SHORT_NAMES={'선박관계법규':'법규','해사안전관리론':'안전관리','해사안전경영론':'안전경영','선박자원관리론':'자원관리','산업안전관리':'산업안전'};
+  function readTab(){try{return localStorage.getItem(TAB_KEY)||''}catch(error){return ''}}
+  function saveTab(name){try{localStorage.setItem(TAB_KEY,name)}catch(error){}}
+  const cardCount=c=>(c.core||[]).length+(c.more||[]).length;
+  function chapterRow(c,next){
+    const concept=global.__mdSsmConcept;
+    const cards=cardCount(c),done=concept?concept.learnedCount(c):0,pct=cards?Math.round(done/cards*100):0;
+    const go=concept&&c.core?`mdSsmConceptChapter(${c.n})`:`mdSsmStartChapter(${c.n},'study')`;
+    const state=cards&&done===cards?`<span class="ssm-chip-done">${icon('checkCircle',14)} 완료</span>`:next&&next.n===c.n?'<span class="ssm-chip-next">다음</span>':'';
+    return `<div class="ssm-ch" data-ch="${c.n}">
+        <button type="button" class="ssm-chr" onclick="${go}" aria-label="${esc(c.label)} ${esc(c.title)} 학습">
+          <span class="lb">${esc(c.label)}</span>
+          <span class="mid"><span class="tt">${esc(c.title)}</span>
+            <span class="pg"><span class="bar"><i style="width:${pct}%"></i></span><span class="nm">${done}/${cards}</span>${state}</span></span>
+        </button>
+        <button type="button" class="ssm-chs" onclick="mdSsmShowSummary(${c.n})" aria-label="${esc(c.label)} 핵심 정리" title="핵심 정리">${icon('book',18)}<span>정리</span></button>
+      </div>`;
   }
-  function renderChapters(){
+  function renderChapters(focus){
     leaveSession();ensureMenuStyle();
     currentMode='ssm-menu';
-    const pick=elective(),list=chapters();
-    const subjects=SUBJECT_NAMES.filter(name=>list.some(c=>c.subject===name));
+    app.style.setProperty('--ssm-tc',color());
+    const gColor=color(),pick=elective(),list=chapters(),concept=global.__mdSsmConcept;
+    const subjects=SUBJECT_NAMES.filter(name=>list.some(c=>c.subject===name)&&(name!=='산업안전관리'||pick==='산업안전관리'));
+    const next=concept?concept.nextChapter():null;
+    const focused=focus?chapterOf(focus):null;
+    let tab=(focused&&focused.subject)||readTab()||(next&&next.subject)||subjects[0];
+    if(!subjects.includes(tab))tab=(next&&subjects.includes(next.subject))?next.subject:subjects[0];
+    saveTab(tab);
+    const tabs=subjects.map(name=>{
+      const cs=list.filter(c=>c.subject===name),all=cs.reduce((t,c)=>t+cardCount(c),0);
+      const done=concept?cs.reduce((t,c)=>t+concept.learnedCount(c),0):0;
+      return `<button type="button" role="tab" class="ssm-tab${name===tab?' on':''}" aria-selected="${name===tab}" onclick="mdSsmChapterTab('${name}')"><b>${SHORT_NAMES[name]||esc(name)}</b><small>${cs.length}장 · ${all?Math.round(done/all*100):0}%</small></button>`;
+    }).join('');
     app.innerHTML=`
-      ${pageHead('mdSsmMenu()','3급 필기로','장별 학습 · 핵심 정리','장을 누르면 카드 읽기 → 확인 문제 → 떠올리기로 공부합니다. \'정리\'는 그 장의 한눈 요약입니다.')}
-      ${subjects.filter(name=>name!=='산업안전관리'||pick==='산업안전관리').map(name=>`<div class="card"><div class="ssm-sec-t">${esc(name)}</div><div class="ssm-ch-list">${chapterRows(name)}</div></div>`).join('')}
-      ${pick==='항해'&&subjects.includes('산업안전관리')?`<details class="card" style="background:#F8FAFC">
-        <summary style="font-size:13px;font-weight:700;color:#64748B;cursor:pointer">산업안전관리 (선택과목을 항해로 골라 접어 둠)</summary>
-        <div class="ssm-ch-list" style="margin-top:10px">${chapterRows('산업안전관리')}</div>
-      </details>`:''}
+      ${pageHead('mdSsmMenu()','3급 필기로','장별 학습 · 핵심 정리','')}
+      ${next?`<button type="button" class="ssm-next" style="border-color:${gColor}" onclick="mdSsmConceptChapter(${next.n})">
+        <span class="k" style="color:${gColor}">이어서 학습</span><span class="t">${esc(next.label)} ${esc(next.title)}</span><span class="s">${esc(next.subject)}</span><span class="go" style="color:${gColor}">${icon('chevronRight',20)}</span></button>`:''}
+      <div class="ssm-tabs" role="tablist" aria-label="과목">${tabs}</div>
+      <div class="card ssm-ch-card"><div class="ssm-ch-list">${list.filter(c=>c.subject===tab).map(c=>chapterRow(c,next)).join('')}</div>
+        <p class="ssm-ch-help">장을 누르면 카드 읽기 → 확인 문제 → 떠올리기, ${icon('book',13)} 정리는 그 장의 한눈 요약입니다.</p></div>
       ${FOOTNOTE}`;
-    if(typeof window.scrollTo==='function')window.scrollTo(0,0);
+    const row=focused&&app.querySelector(`[data-ch="${focused.n}"]`);
+    if(row&&typeof row.scrollIntoView==='function'){row.scrollIntoView({block:'center'});row.classList.add('hl')}
+    else if(typeof window.scrollTo==='function')window.scrollTo(0,0);
   }
+  global.mdSsmChapterTab=name=>{saveTab(name);renderChapters()};
   function renderMock(){
     leaveSession();ensureMenuStyle();
     currentMode='ssm-menu';pastReturnView=null;
@@ -180,7 +218,7 @@
     if(typeof window.scrollTo==='function')window.scrollTo(0,0);
   }
   global.mdSsmMenu=()=>renderHome();
-  global.mdSsmChapters=()=>{loadData().then(ok=>{if(ok)renderChapters();else openHome()})};
+  global.mdSsmChapters=focus=>{loadData().then(ok=>{if(ok)renderChapters(focus);else openHome()})};
   global.mdSsmMock=()=>{loadData().then(ok=>{if(ok)renderMock();else openHome()})};
 
   // v5.74: 핵심 정리 — '꼭 외울 것'과 '한 번 읽어 둘 것'으로 나누고, 수치·핵심어는 형광펜,
@@ -252,7 +290,7 @@
       </div>`;
     app.innerHTML=`
       <div style="padding-top:24px;margin-bottom:16px">
-        <button type="button" class="text-nav" onclick="mdSsmChapters()">${icon('arrowLeft',14)} 장 목록으로</button>
+        <button type="button" class="text-nav" onclick="mdSsmChapters(${c.n})">${icon('arrowLeft',14)} 장 목록으로</button>
         <div style="font-size:12px;color:var(--textDim);font-weight:700">${esc(c.subject)} · ${esc(c.label)}</div>
         <h1 style="font-size:21px;font-weight:800;margin:2px 0 4px 0;color:${gColor}">${esc(c.title)}</h1>
         <p style="font-size:12px;color:var(--textDim)">핵심 정리 · 교재 ${esc(c.pages)}쪽${seen.size?' · 점선 밑줄 용어는 누르면 풀이가 나옵니다':''}</p>
@@ -348,5 +386,5 @@
       return result;
     };
   });
-  global.__mdSsmWritten={ID,SHORT,YEAR,SUBJECT_NAMES,loadData,placeLabel,relabelText,richLine,withTerms,itemHtml,ensureSummaryStyle,esc,color,chapterOf,chapters,examOf,usable,elective,renderHome,renderChapters,renderMock,renderSummary,startChapter};
+  global.__mdSsmWritten={ID,SHORT,YEAR,SUBJECT_NAMES,TAB_KEY,loadData,placeLabel,relabelText,richLine,withTerms,itemHtml,ensureSummaryStyle,esc,color,chapterOf,chapters,examOf,usable,elective,renderHome,renderChapters,renderMock,renderSummary,startChapter};
 })(window);

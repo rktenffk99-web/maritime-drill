@@ -74,7 +74,7 @@ try:
         assert '산업안전관리' not in checks and len(checks) == 4, checks
         page.evaluate("mdSsmChapters()")
         page.wait_for_function("!!document.querySelector('.ssm-ch')")
-        assert page.locator('#app details').count() == 1
+        assert page.locator('.ssm-tab', has_text='산업안전').count() == 0 and page.locator('.ssm-tab').count() == 4
         report['cases'].append('elective 항해 (default): mock covers the 4 common subjects, 산업안전관리 folded away')
         page.evaluate("mdSsmMenu()")
         page.get_by_role('button', name="항해 문제만 풀기").click()
@@ -90,7 +90,7 @@ try:
         checks = page.evaluate("[...document.querySelectorAll('.past-allyears-subj-check')].map(c=>c.value)")
         page.evaluate("mdSsmChapters()")
         page.wait_for_function("!!document.querySelector('.ssm-ch')")
-        assert '산업안전관리' in checks and page.locator('#app details').count() == 0, checks
+        assert '산업안전관리' in checks and page.locator('.ssm-tab', has_text='산업안전').count() == 1, checks
         page.evaluate("mdSsmSetElective('항해')")
         report['cases'].append('choosing 산업안전관리 brings it back into the mock and chapter list')
         assert not report['page_errors'], report['page_errors']

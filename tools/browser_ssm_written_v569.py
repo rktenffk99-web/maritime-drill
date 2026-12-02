@@ -70,6 +70,20 @@ try:
         page.get_by_role('button', name='모의시험 시작 (과목당 25문)').click()
         page.wait_for_function("currentMode==='past'&&pastMode==='mock'&&pastQueue.every(q=>q._short==='ssm')")
         report['cases'].append('the mock exam draws from the selected 3급 subjects')
+        # v5.79: 저장된 시험(이어 풀기) 카드는 맨 첫 화면에서만 — 다른 과목 화면 위에 끼어들지 않는다.
+        page.get_by_role('button', name='저장하고 나가기', exact=True).click()
+        page.wait_for_function("!!document.querySelector('.ssm-today')")
+        assert page.locator('[data-past-resume]').count() == 0
+        page.evaluate("pickPrepType('safety2')")
+        page.wait_for_function("currentMode==='prep'")
+        page.wait_for_timeout(200)
+        assert page.locator('[data-past-resume]').count() == 0
+        page.evaluate("selectGroup('선박안전관리사')")
+        page.wait_for_timeout(200)
+        assert page.locator('[data-past-resume]').count() == 0
+        page.evaluate("selectGroup(null)")
+        page.wait_for_function("document.querySelectorAll('[data-past-resume]').length===2")  # 장 문제 풀이 + 모의시험
+        report['cases'].append('saved-exam cards appear only on the main screen, not on subject or 3급 screens')
         assert not report['page_errors'], report['page_errors']
     report['status'] = 'PASS'
 except Exception as error:

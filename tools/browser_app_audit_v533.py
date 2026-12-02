@@ -173,6 +173,7 @@ def help_state(page):
 
 def resume_evaluation(context, exam_id):
     page = open_page(context)
+    page.evaluate("()=>selectGroup(null)")  # v5.79: 이어 풀기 카드는 첫 화면에만
     page.locator(f'[data-past-resume="{exam_id}"] button[onclick^="resumePastProgress("]').click()
     page.wait_for_function("currentMode === 'past'")
     return page
