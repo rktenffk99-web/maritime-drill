@@ -108,7 +108,7 @@
       ${typeof renderPastResumeCard==='function'?renderPastResumeCard(ID):''}
       <div class="card" style="border-left:3px solid ${gColor}">
         <div style="font-size:14px;font-weight:800;margin-bottom:4px">과목 선택 학습 · 모의시험</div>
-        <div style="font-size:11px;color:var(--textDim);margin-bottom:12px">실제 시험처럼 과목당 ${PAST_MOCK_PER_SUBJECT}문항 무작위 · 4지 택일 · 과목별 40점 이상, 평균 60점 이상 합격${pick==='항해'?'<br>선택과목 항해는 아래 버튼으로 3급 항해사 기출에서 공부합니다':''}</div>
+        <div style="font-size:11px;color:var(--textDim);margin-bottom:12px">실제 시험처럼 과목당 ${PAST_MOCK_PER_SUBJECT}문항 무작위 · 4지 택일 · 과목별 40점 이상, 평균 60점 이상 합격${pick==='항해'?'<br>선택과목 항해 문제는 위 오늘의 개념 학습에 함께 나옵니다':''}</div>
         <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
           ${mockSubjects.map(name=>`<label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #E5E7EB;border-radius:8px;cursor:pointer;background:#fff">
             <input type="checkbox" class="past-allyears-subj-check" value="${esc(name)}" checked style="width:18px;height:18px;accent-color:${gColor}">
@@ -124,7 +124,7 @@
         <div style="font-size:14px;font-weight:800;margin-bottom:4px">선택과목</div>
         <div style="font-size:11px;color:var(--textDim);margin-bottom:10px">항해·기관·산업안전관리 중 하나 · 3급 이상 항해사·기관사 면허가 있으면 면제</div>
         <div style="display:flex;gap:8px;margin-bottom:${pick==='항해'?'10px':'0'}">${ELECTIVES.map(electiveBtn).join('')}</div>
-        ${pick==='항해'?`<button class="btn btn-outline" style="width:100%;margin:0;border-color:${gColor};color:${gColor};padding:12px;font-size:14px;font-weight:800" onclick="mdSsmOpenNavigation()">3급 항해사 기출 '항해' 과목 열기</button>`:''}
+        ${pick==='항해'?`<div style="font-size:12px;color:var(--textDim);margin-bottom:8px">항해 문제(3급 항해사 기출)는 오늘의 개념 학습에 하루 10문제씩, 틀린 것은 복습으로 함께 나옵니다. 항해만 몰아서 풀려면:</div><button class="btn btn-outline" style="width:100%;margin:0;border-color:${gColor};color:${gColor};padding:12px;font-size:14px;font-weight:800" onclick="mdSsmOpenNavigation()">3급 항해사 기출 '항해' 과목 열기</button>`:''}
       </div>
       ${subjects.filter(name=>name!=='산업안전관리'||pick==='산업안전관리').map(name=>`<div class="card">
         <div style="font-size:14px;font-weight:800;margin-bottom:10px">${esc(name)} <span style="font-size:12px;font-weight:600;color:var(--textDim)">· 장별 학습</span></div>

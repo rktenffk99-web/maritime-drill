@@ -164,6 +164,29 @@ def link_questions(d):
     return res,rest
 
 
+
+# v5.77: 숫자 사실 — 형광펜 하나에 숫자+단위가 하나만 있는 것. 복습 때 숫자를 바꾼 O·X와
+# 여러 장의 같은 단위 숫자끼리 고르는 '헷갈리는 숫자' 문제를 앱에서 만든다(연도는 따로 묶음).
+NUM=r'\d[\d,]*(?:\.\d+)?'
+UNITS=['m/s','개월','시간','해리','노트','kW','kL','ppm','dB','bar','MHz','kHz','Hz','cm','mm','km','㎡','℃','%','억원','만원','원','톤','명','인','일','년','분','초','회','세','배','척','대','개','장','m','V','kg','파운드','L']
+UNIT_RE=re.compile('('+NUM+r')\s*('+'|'.join(map(re.escape,UNITS))+')')
+def facts_of(d):
+    out=[]
+    for part in ('core','more'):
+        for i,item in enumerate(d.get(part,[])):
+            for k,line in enumerate(item['t']):
+                segs=line.split('**')
+                for j in range(1,len(segs),2):
+                    seg=segs[j]
+                    if len(re.findall(NUM,seg))!=1: continue
+                    m=UNIT_RE.search(seg)
+                    if not m: continue
+                    num,unit=m.group(1),m.group(2)
+                    if unit=='년' and float(num.replace(',',''))>=1800: unit='연도'
+                    out.append({'part':part,'i':i,'k':k,'j':j,'ans':seg,'num':num,'unit':unit})
+    return out
+
+
 def numeric_ordered(choices):
     """Choices like '3일 이내, 7일 이내, …' keep their natural ascending order."""
     nums, shapes = [], set()
@@ -198,6 +221,7 @@ def build(chapters, terms=()):
             for part in ('core', 'more'):
                 entry[part] = [dict(item, q=links[(part, i)]) for i, item in enumerate(c.get(part, []))]
             entry['rest'] = rest
+            entry['facts'] = facts_of(c)
         index.append(entry)
         questions = []
         for number, q in enumerate(c['questions'], 1):

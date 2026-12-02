@@ -1,4 +1,4 @@
-"""v5.76: 3급 개념 학습 — 읽기 → 가리고 떠올리기 → 바로 문제, 간격 반복, 오늘의 개념 학습."""
+"""v5.76~5.77: 3급 개념 학습 — 읽기·떠올리기·보기 가린 문제·네 보기 판정·변형 O·X·헷갈리는 숫자·간격 반복."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -39,7 +39,7 @@ try:
         report['cases'].append('every question belongs to exactly one card or to its chapter end')
         assert page.locator('#app button', has_text='정리').count() == 0
         report['cases'].append('the chapter list has one button per chapter (no separate 정리 button)')
-        # Chapter 1 flow: read → recall (blanks) → grade → linked questions.
+        # Chapter 1 flow: read → recall (blanks) → grade → linked question with hidden choices.
         page.locator('#app button', has_text='선박의 입항 및 출항').first.click()
         page.wait_for_function("!!document.body.innerText.match(/가리고 떠올리기/)")
         assert '꼭 외울 것' in page.locator('#app').inner_text()
@@ -51,35 +51,69 @@ try:
         assert page.locator('#app .ssm-blank').count() == 0
         report['cases'].append('recall hides highlighted parts as blanks; grading appears after they are checked')
         page.get_by_role('button', name='헷갈림').click()
-        # Card 1 of chapter 1 has no linked question → next card's read phase.
-        page.wait_for_function("!!document.body.innerText.match(/카드 2 \\/ /)")
+        page.wait_for_function("!!document.body.innerText.match(/가리고 떠올리기/)")
         page.get_by_role('button', name='가리고 떠올리기').click()
         page.get_by_role('button', name='빈칸 모두 보기').click()
         page.get_by_role('button', name='떠올림').click()
         page.wait_for_function("!!document.body.innerText.match(/방금 카드 확인 문제/)")
-        answer = page.evaluate("""(()=>{const k=Object.keys(MD_PAST).find(k=>k.endsWith('-ssm-1'));const n=MD_SSM.chapters[0].core[1].q[0];return MD_PAST[k].questions.find(q=>q['번호']===n)['정답']})()""")
-        page.locator('#app .ssm-choice').nth((answer + 1) % 4).click()
+        assert page.locator('#app .ssm-choice, #app .ssm-judge').count() == 0
+        assert '보기를 가렸습니다' in page.locator('#app').inner_text()
+        report['cases'].append('choices stay hidden until the learner has tried to recall the answer')
+        page.get_by_role('button', name='떠올렸으면 보기 열기').click()
+        # '…선박이 아닌 것은?' is a negative question → all four choices are judged O/X.
+        assert page.locator('#app .ssm-judge').count() == 4
+        page.get_by_role('button', name='판정 확인').click()
+        assert page.locator('#app .ssm-judge.ok, #app .ssm-judge.no').count() == 0
+        q = page.evaluate("""(()=>{const k=Object.keys(MD_PAST).find(k=>k.endsWith('-ssm-1'));const n=MD_SSM.chapters[0].core[1].q[0];return MD_PAST[k].questions.find(q=>q['번호']===n)})()""")
+        for i in range(4):
+            truth = i != q['정답']
+            page.locator(f'[onclick="mdSsmConceptMark({i},{"false" if truth else "true"})"]').click()  # judge every choice wrongly
+        page.get_by_role('button', name='판정 확인').click()
         text = page.locator('#app').inner_text()
-        assert '오답' in text and '교재' in text, text[-300:]
+        assert page.locator('#app .ssm-judge.no').count() == 4 and '오답' in text and '교재' in text, text[-300:]
+        assert '맞는 내용' in text and '틀린 내용' in text
         assert page.evaluate("Object.keys(loadPastWrongs()).some(k=>k.includes('|ssm|1|'))")
-        report['cases'].append('a linked question follows its card, shows the explanation, and a wrong answer goes to the wrong-note')
+        report['cases'].append('negative and sentence questions judge all four choices O/X, show each verdict, and log a miss to the wrong-note')
         page.get_by_role('button', name='다음').click()
         cards = page.evaluate("JSON.parse(localStorage.getItem('md-ssm-cards-v576')||'{}')")
         today = page.evaluate("__mdSsmConcept.today()")
         assert cards['1:core:0']['due'] == today + 1 and cards['1:core:0']['box'] == 0, cards
-        assert cards['1:core:1']['due'] == today + 1, cards  # recalled but the question was wrong
+        assert cards['1:core:1']['due'] == today + 1, cards
         report['cases'].append('a shaky card (or one whose question was missed) is due again tomorrow')
         page.evaluate("mdSsmConceptQuit()")
         page.wait_for_function("!!document.body.innerText.match(/오늘의 개념 학습/)")
-        # Make both cards due today; 오늘의 개념 학습 starts with mixed review (recall first, no read step).
-        page.evaluate("(()=>{const m=JSON.parse(localStorage.getItem('md-ssm-cards-v576'));Object.values(m).forEach(v=>v.due=__mdSsmConcept.today());localStorage.setItem('md-ssm-cards-v576',JSON.stringify(m));mdSsmHome()})()")
+        # Polarity detection on every 3급 question: negative wording ↔ answer is the odd false one.
+        neg = page.evaluate("Object.keys(MD_PAST).filter(k=>k.includes('-ssm-')).flatMap(k=>MD_PAST[k].questions).filter(q=>__mdSsmConcept.NEG_RE.test(q['문제'])).length")
+        assert neg >= 100, neg
+        report['cases'].append(f'{neg} negative-wording questions are judged with the answer as the single X')
+        # Review: due cards come back as recall + a variant (numbers swapped O·X) instead of the same question.
+        page.evaluate("(()=>{const m=JSON.parse(localStorage.getItem('md-ssm-cards-v576'));Object.values(m).forEach(v=>{if(v.due)v.due=__mdSsmConcept.today()});localStorage.setItem('md-ssm-cards-v576',JSON.stringify(m));mdSsmHome()})()")
         page.wait_for_function("!!document.body.innerText.match(/복습 카드 2장/)")
-        report['cases'].append('the home card lists due review cards before the next chapter')
+        assert '헷갈리는 숫자' in page.locator('#app').inner_text()
+        report['cases'].append('the home card plans review cards, confusable numbers and the next chapter in one start button')
         page.evaluate("mdSsmConceptToday()")
-        page.wait_for_function("!!document.body.innerText.match(/복습 — 먼저 떠올린 뒤/)")
-        report['cases'].append('review cards open straight in recall (retrieval first)')
-        page.screenshot(path=str(OUT / 'ssm-concept-v576.png'), full_page=True)
-        # A correct recall + correct question pushes the card out by 3 days.
+        page.wait_for_function("!!document.querySelector('#app') && /복습 — 먼저 떠올린 뒤|헷갈리는 숫자/.test(document.body.innerText)")
+        nav = page.evaluate("__mdSsmConcept.session().steps.filter(s=>s.type==='nav').length")
+        assert nav == 10, nav
+        assert page.evaluate("__mdSsmConcept.session().steps.filter(s=>s.type==='nav').every(s=>s.q['과목']==='항해'&&/^navi3/.test(s.q._short))")
+        report['cases'].append('with 항해 as the elective, 10 new 3급 항해사 항해 questions join the same daily session')
+        seen_types = set()
+        for _ in range(40):
+            st = page.evaluate("(()=>{const t=document.body.innerText;return /변형 O·X/.test(t)?'ox':/헷갈리는 숫자/.test(t)&&/빈칸에 들어갈 기준/.test(t)?'num':/복습 — 먼저/.test(t)?'card':/항해 문제/.test(t)?'nav':/문제/.test(t)?'q':'other'})()")
+            seen_types.add(st)
+            if st in ('ox', 'num'):
+                break
+            if st == 'card':
+                page.evaluate("mdSsmConceptReveal('*');mdSsmConceptGrade(true)")
+            else:
+                break
+        assert 'ox' in seen_types or 'num' in seen_types, seen_types
+        report['cases'].append('reviews ask a changed form (numbers-swapped O·X or confusable numbers), not the same question')
+        page.screenshot(path=str(OUT / 'ssm-concept-v577.png'), full_page=True)
+        # Distractors for confusable numbers share the unit and differ in value.
+        alts = page.evaluate("(()=>{const c=MD_SSM.chapters.find(c=>c.facts.length);const f={...c.facts[0],n:c.n};return {f,alts:__mdSsmConcept.altNums(f,3)}})()")
+        assert len(alts['alts']) == 3 and alts['f']['num'] not in alts['alts'], alts
+        report['cases'].append('confusable-number choices use three other values of the same unit')
         page.evaluate("mdSsmConceptQuit()")
         page.evaluate("localStorage.removeItem('md-ssm-cards-v576');mdSsmConceptChapter(1)")
         page.wait_for_function("!!document.body.innerText.match(/가리고 떠올리기/)")
