@@ -38,7 +38,7 @@ try:
         page.evaluate("mdSsmShowSummary(1)")
         page.wait_for_function("!!document.body.innerText.match(/꼭 외울 것/)")
         text = page.locator('#app').inner_text()
-        assert '한 번 읽어 둘 것' in text and '이 장 문제 풀기' in text, text[:300]
+        assert '한 번 읽어 둘 것' in text and '이 장 개념 학습' in text, text[:300]
         assert page.locator('#app .ssm-num').count() == page.evaluate("MD_SSM.chapters[0].core.length")
         assert page.locator('#app .ssm-hl').count() >= 3
         report['cases'].append('summary splits must-know (numbered) and read-once points, numbers highlighted')
@@ -56,7 +56,7 @@ try:
         report['cases'].append('STC is not marked inside STCW')
         # Questions and explanations use the same glossary.
         page.evaluate("mdSsmShowSummary(1)")
-        page.get_by_role('button', name='이 장 문제 풀기').click()
+        page.evaluate("mdSsmStartChapter(1,'study')")
         page.wait_for_function("currentMode==='past'&&pastQueue.length>0&&pastQueue[0]._short==='ssm'")
         assert page.locator('#app .mdw').count() >= 1
         report['cases'].append('question text marks glossary terms')
@@ -96,3 +96,7 @@ finally:
     (OUT / 'browser-ssm-summary-v574.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
     print(json.dumps(report, ensure_ascii=False, indent=2))
     server.shutdown()
+
+# v5.76: 개념 학습 checks run in the same CI job (no workflow change).
+import runpy as _runpy
+_runpy.run_path(str(Path(__file__).with_name("browser_ssm_concept_v576.py")), run_name="__main__")

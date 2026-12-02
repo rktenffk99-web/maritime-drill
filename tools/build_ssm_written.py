@@ -125,6 +125,45 @@ def mark_terms(text, terms):
     return pattern.sub(wrap, text)
 
 
+
+# v5.76: 개념 학습 — 각 문제를 가장 관련 있는 핵심 항목(core/more)에 연결한다.
+# 단어(조사 떼고)와 숫자가 겹치는 정도 + 쪽수 가까움으로 점수를 매기고, 점수가 낮으면 장 끝(rest)으로.
+SUF=('으로서','에서는','으로는','에서','으로','에게','까지','부터','보다','이며','하고','에는','하는','되는','하여','이다','이고','은','는','이','가','을','를','에','의','와','과','로','도','만','한','된')
+STOP=set('경우 다음 것은 옳은 아닌 무엇 해당 기준 관한 설명 이상 이하 미만 초과 교재 내용 선박 사항 정한 하여야 한다 있다 없는 있는 위한 대한 따른 등을 하는 모든 그리고'.split())
+def toks(text):
+    text=text.replace('**','')
+    out=set()
+    for n in re.findall(r'\d[\d,]*(?:\.\d+)?',text): out.add('#'+n.replace(',',''))
+    for w in re.findall(r'[가-힣A-Za-z]{2,}',text):
+        for s in SUF:
+            if w.endswith(s) and len(w)-len(s)>=2: w=w[:-len(s)];break
+        if w not in STOP and len(w)>=2: out.add(w)
+    return out
+def score(qt,it,ht):
+    s=0
+    for t in qt&it:
+        if t.startswith('#'): s+= 3 if (len(t)>2 or '.' in t) else 1
+        else: s+= 2 if t in ht else 1
+    return s
+def link_questions(d):
+    items=[('core',i,x) for i,x in enumerate(d['core'])]+[('more',i,x) for i,x in enumerate(d.get('more',[]))]
+    itoks=[toks(x['h']+' '+' '.join(x['t'])) for _,_,x in items]
+    htoks=[toks(x['h']) for _,_,x in items]
+    res={(p,i):[] for p,i,_ in items}; rest=[]
+    for num,q in enumerate(d['questions'],1):
+        qt=toks(q['q']+' '+q['c'][q['a']]+' '+q['e'])
+        best=None;bs=0
+        for k,(p,i,x) in enumerate(items):
+            s=score(qt,itoks[k],htoks[k])
+            if x.get('p') is not None:
+                dist=abs(q['page']-x['p'])
+                s+= 2 if dist<=1 else (1 if dist<=4 else 0)
+            if s>bs: bs=s;best=(p,i)
+        if best and bs>=4: res[best].append(num)
+        else: rest.append(num)
+    return res,rest
+
+
 def numeric_ordered(choices):
     """Choices like '3일 이내, 7일 이내, …' keep their natural ascending order."""
     nums, shapes = [], set()
@@ -153,7 +192,13 @@ def build(chapters, terms=()):
     index, past, explain = [], {}, {}
     for c in chapters:
         n, subject = c['n'], c['subject']
-        index.append({k: c[k] for k in ('n', 'subject', 'label', 'title', 'pages', 'summary', 'core', 'more') if k in c})
+        entry = {k: c[k] for k in ('n', 'subject', 'label', 'title', 'pages', 'summary') if k in c}
+        if 'core' in c:
+            links, rest = link_questions(c)
+            for part in ('core', 'more'):
+                entry[part] = [dict(item, q=links[(part, i)]) for i, item in enumerate(c.get(part, []))]
+            entry['rest'] = rest
+        index.append(entry)
         questions = []
         for number, q in enumerate(c['questions'], 1):
             choices, answer = balanced(c, number, q)
