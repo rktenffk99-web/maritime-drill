@@ -239,3 +239,7 @@ finally:
     (OUT / 'browser-ssm-concept-v576.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
     print(json.dumps(report, ensure_ascii=False, indent=2))
     server.shutdown()
+
+# v5.82: 3급 모의시험 checks run in the same CI job (no workflow change).
+import runpy as _runpy
+_runpy.run_path(str(Path(__file__).with_name("browser_ssm_mock_v582.py")), run_name="__main__")
